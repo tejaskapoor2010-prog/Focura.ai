@@ -261,12 +261,16 @@ export interface StudySettingsConfig {
   studyMinutes: number;
   breakMinutes: number;
   autoBreaksEnabled: boolean;
+  primaryStudyTab?: string;
+  tabChangeAlertEnabled?: boolean;
 }
 
 const DEFAULT_STUDY_SETTINGS: StudySettingsConfig = {
   studyMinutes: 25,
   breakMinutes: 5,
   autoBreaksEnabled: true,
+  primaryStudyTab: 'Focura Study Room',
+  tabChangeAlertEnabled: true,
 };
 
 export function getStudySessionSettings(userId: string): StudySettingsConfig {
@@ -370,5 +374,55 @@ export function saveFocusActionPlan(userId: string, items: FocusActionPlanItem[]
     //
   }
 }
+
+// ==========================================
+// Primary Study Tab Storage
+// ==========================================
+export interface PrimaryStudyTabConfig {
+  id: string;
+  name: string;
+  domain: string;
+  url?: string;
+  isCustom?: boolean;
+}
+
+export const PRESET_STUDY_TABS: PrimaryStudyTabConfig[] = [
+  { id: 'youtube', name: 'YouTube Lectures', domain: 'youtube.com', url: 'https://youtube.com' },
+  { id: 'googledocs', name: 'Google Docs / Drive', domain: 'docs.google.com', url: 'https://docs.google.com' },
+  { id: 'notion', name: 'Notion Workspace', domain: 'notion.so', url: 'https://notion.so' },
+  { id: 'khanacademy', name: 'Khan Academy', domain: 'khanacademy.org', url: 'https://khanacademy.org' },
+  { id: 'pw', name: 'Physics Wallah', domain: 'pw.live', url: 'https://pw.live' },
+  { id: 'coursera', name: 'Coursera / MOOC', domain: 'coursera.org', url: 'https://coursera.org' },
+  { id: 'focura', name: 'Focura (Self-Contained)', domain: 'focuraai.ai.studio' },
+];
+
+export const PRIMARY_TAB_PRESETS = [
+  { id: 'focura', label: 'Focura Study Room', domain: 'focuraai.ai.studio', defaultApp: true },
+  { id: 'youtube', label: 'YouTube Lectures', domain: 'youtube.com' },
+  { id: 'notion', label: 'Notion Workspace', domain: 'notion.so' },
+  { id: 'pw', label: 'Physics Wallah', domain: 'pw.live' },
+  { id: 'khan', label: 'Khan Academy', domain: 'khanacademy.org' },
+  { id: 'coursera', label: 'Coursera / MOOC', domain: 'coursera.org' },
+  { id: 'docs', label: 'Google Docs / Drive', domain: 'docs.google.com' },
+];
+
+export function getPrimaryStudyTab(userId: string): PrimaryStudyTabConfig {
+  try {
+    const raw = localStorage.getItem(`focura_primary_tab_${userId}`);
+    if (!raw) return PRESET_STUDY_TABS[0];
+    return { ...PRESET_STUDY_TABS[0], ...JSON.parse(raw) };
+  } catch {
+    return PRESET_STUDY_TABS[0];
+  }
+}
+
+export function savePrimaryStudyTab(userId: string, tab: PrimaryStudyTabConfig): void {
+  try {
+    localStorage.setItem(`focura_primary_tab_${userId}`, JSON.stringify(tab));
+  } catch {
+    //
+  }
+}
+
 
 

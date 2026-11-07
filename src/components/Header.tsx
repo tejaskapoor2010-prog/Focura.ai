@@ -198,7 +198,7 @@ export const Header: React.FC<HeaderProps> = ({
         {
           id: 'shield',
           label: 'Distraction Shield',
-          description: 'Website blocking, study audio & white noise',
+          description: '5-second mindful breathing reset & concentration calm',
           icon: Shield,
         },
       ],

@@ -123,9 +123,13 @@ export const AIQuizView: React.FC<AIQuizViewProps> = ({ user }) => {
     setLoading(true);
     setError(null);
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
+
       const response = await fetch('/api/ai/quiz', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           subject: subjectToUse,
           topic: topicToUse.trim() || 'Core Chapter Concepts',
@@ -137,8 +141,10 @@ export const AIQuizView: React.FC<AIQuizViewProps> = ({ user }) => {
         }),
       });
 
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        throw new Error('Failed to generate quiz');
+        throw new Error(`Quiz generation server status: ${response.status}`);
       }
 
       const data: QuizData = await response.json();
@@ -154,7 +160,7 @@ export const AIQuizView: React.FC<AIQuizViewProps> = ({ user }) => {
       setSavedToRevision({});
     } catch (err: any) {
       console.error('Quiz generation error:', err);
-      setError('Could not generate quiz right now. Please try again.');
+      setError('Could not generate quiz right now. Please verify your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -234,7 +240,7 @@ export const AIQuizView: React.FC<AIQuizViewProps> = ({ user }) => {
               FOCURA · ACTIVE RETRIEVAL ENGINE
             </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white text-black">
-              GEMINI 3.8 FLASH
+              GEMINI AI ENGINE
             </span>
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-white mt-1">

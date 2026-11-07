@@ -3,307 +3,311 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
-  ShieldCheck, 
-  Smartphone, 
-  Monitor, 
-  Volume2, 
-  Maximize2, 
-  CheckSquare, 
-  Square, 
   Sparkles, 
   Play, 
-  Activity, 
-  RotateCcw
+  RotateCcw, 
+  CheckCircle2, 
+  ArrowRight,
+  Brain,
+  ShieldCheck,
+  Heart
 } from 'lucide-react';
-import { soundscapes, AmbientSoundType } from '../utils/soundscapes';
+import { soundscapes } from '../utils/soundscapes';
+import { UserProfile } from '../types';
 
 interface DistractionShieldProps {
   onLaunchStudySession: () => void;
+  user?: UserProfile;
 }
 
 export const DistractionShield: React.FC<DistractionShieldProps> = ({
   onLaunchStudySession,
+  user,
 }) => {
-  // Checklist items
-  const [checklist, setChecklist] = useState<{ [key: string]: boolean }>({
-    phoneOut: false,
-    tabsClosed: false,
-    waterReady: false,
-    notesReady: false,
-  });
+  // Breathing exercise states: 'idle' | 'breathing' | 'completed'
+  const [exerciseState, setExerciseState] = useState<'idle' | 'breathing' | 'completed'>('idle');
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(5);
+  const [instruction, setInstruction] = useState<'Breathe In' | 'Breathe Out'>('Breathe In');
+  const [animationProgress, setAnimationProgress] = useState<number>(0); // 0.0 to 1.0
 
-  // 60-Second Box Breathing exercise
-  const [breathingActive, setBreathingActive] = useState<boolean>(false);
-  const [breathPhase, setBreathPhase] = useState<'Inhale' | 'Hold' | 'Exhale' | 'Rest'>('Inhale');
-  const [breathSeconds, setBreathSeconds] = useState<number>(60);
+  const intervalRef = useRef<any>(null);
+  const startTimestampRef = useRef<number>(0);
 
-  // Ambient sound selection
-  const [selectedAmbient, setSelectedAmbient] = useState<AmbientSoundType>(soundscapes.getCurrentAmbient());
-  const [volume, setVolume] = useState<number>(Math.round(soundscapes.getVolume() * 100));
+  const startBreathingExercise = () => {
+    setExerciseState('breathing');
+    setSecondsRemaining(5);
+    setInstruction('Breathe In');
+    setAnimationProgress(0);
+    startTimestampRef.current = Date.now();
+
+    const TOTAL_DURATION_MS = 5000;
+
+    intervalRef.current = setInterval(() => {
+      const elapsed = Date.now() - startTimestampRef.current;
+      const progress = Math.min(1, elapsed / TOTAL_DURATION_MS);
+      setAnimationProgress(progress);
+
+      const remaining = Math.max(0, Math.ceil((TOTAL_DURATION_MS - elapsed) / 1000));
+      setSecondsRemaining(remaining);
+
+      // First 2.5 seconds: Breathe In (expanding)
+      // Final 2.5 seconds: Breathe Out (contracting)
+      if (progress < 0.5) {
+        setInstruction('Breathe In');
+      } else {
+        setInstruction('Breathe Out');
+      }
+
+      if (progress >= 1) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+        setExerciseState('completed');
+        try {
+          soundscapes.playSessionSuccess();
+        } catch {
+          // Ignore
+        }
+      }
+    }, 40); // 25fps smooth progress
+  };
+
+  const handleReset = () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    setExerciseState('idle');
+    setSecondsRemaining(5);
+    setInstruction('Breathe In');
+    setAnimationProgress(0);
+  };
 
   useEffect(() => {
-    let timer: any = null;
-    let cycleTimer: any = null;
-
-    if (breathingActive && breathSeconds > 0) {
-      timer = setInterval(() => {
-        setBreathSeconds((prev) => {
-          if (prev <= 1) {
-            setBreathingActive(false);
-            return 60;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-
-      // 4-4-4-4 Box Breathing cycle
-      const phases: ('Inhale' | 'Hold' | 'Exhale' | 'Rest')[] = ['Inhale', 'Hold', 'Exhale', 'Rest'];
-      let phaseIdx = 0;
-      cycleTimer = setInterval(() => {
-        phaseIdx = (phaseIdx + 1) % 4;
-        setBreathPhase(phases[phaseIdx]);
-      }, 4000);
-    }
-
     return () => {
-      clearInterval(timer);
-      clearInterval(cycleTimer);
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
     };
-  }, [breathingActive, breathSeconds]);
+  }, []);
 
-  const toggleChecklist = (key: string) => {
-    setChecklist((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  // Compute dynamic scale and glow for smooth circular breathing animation
+  // Inhale (0 to 0.5): scale from 0.85 -> 1.30
+  // Exhale (0.5 to 1.0): scale from 1.30 -> 0.85
+  const circleScale = animationProgress <= 0.5
+    ? 0.85 + (animationProgress / 0.5) * 0.45
+    : 1.30 - ((animationProgress - 0.5) / 0.5) * 0.45;
 
-  const handleSelectSound = (type: AmbientSoundType) => {
-    setSelectedAmbient(type);
-    soundscapes.playAmbient(type);
-  };
-
-  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = Number(e.target.value);
-    setVolume(val);
-    soundscapes.setVolume(val / 100);
-  };
-
-  const allChecked = Object.values(checklist).every(Boolean);
+  const circleOpacity = animationProgress <= 0.5
+    ? 0.35 + (animationProgress / 0.5) * 0.45
+    : 0.80 - ((animationProgress - 0.5) / 0.5) * 0.45;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border border-zinc-800 bg-zinc-950">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-2xl border border-zinc-800 bg-zinc-950">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono uppercase tracking-widest text-zinc-400">
-              FOCURA · ATTENTION PERIMETER
+              FOCURA · ATTENTION RESET
+            </span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white text-black">
+              5-SECOND RESET
             </span>
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-white mt-1">
-            Distraction-Control Shield
+            Distraction Shield
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Eliminate environmental interruptions and prime cognitive focus before starting your Computer Vision session.
+          <p className="text-xs text-zinc-400 mt-1 max-w-xl leading-relaxed">
+            Take a quick 5-second mindful breath to reset mental chatter, dissolve study friction, and center your mind before getting back into flow.
           </p>
         </div>
+
+        <button
+          onClick={onLaunchStudySession}
+          className="self-start sm:self-auto px-4 py-2 text-xs font-semibold rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-200 hover:text-white hover:border-zinc-500 transition-colors flex items-center gap-2"
+        >
+          <span>Return to Study Room</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Pre-Flight Study Checklist (6 cols) */}
-        <div className="lg:col-span-6 space-y-4">
-          <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <div className="text-xs font-bold text-white uppercase tracking-wider">
-                Pre-Session Isolation Checklist
+      {/* Main Breathing Exercise Card */}
+      <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-8 sm:p-12 text-center shadow-2xl relative overflow-hidden">
+        {/* Subtle background glow effect */}
+        <div className="absolute inset-0 bg-radial from-zinc-800/20 via-transparent to-transparent pointer-events-none" />
+
+        {exerciseState === 'idle' && (
+          <div className="space-y-8 py-6 relative z-10">
+            {/* Idle Breathing Circle Graphic */}
+            <div className="relative mx-auto h-48 w-48 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full border border-dashed border-zinc-800 animate-spin-slow" />
+              <div className="h-36 w-36 rounded-full border border-zinc-700 bg-zinc-900/60 flex flex-col items-center justify-center shadow-lg">
+                <Brain className="h-8 w-8 text-white mb-1" />
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300">
+                  Ready
+                </span>
               </div>
-              <span className="text-[11px] font-mono text-white bg-zinc-900 border border-zinc-700 px-2 py-0.5 rounded font-bold">
-                {Object.values(checklist).filter(Boolean).length}/4 Complete
-              </span>
             </div>
 
-            <div className="space-y-3">
-              {[
-                {
-                  id: 'phoneOut',
-                  title: 'Physical Phone Friction Barrier',
-                  desc: 'Phone placed in another room or inside a drawer to stop reflex checking.',
-                  icon: Smartphone,
-                },
-                {
-                  id: 'tabsClosed',
-                  title: 'Single-Tab Academic Isolation',
-                  desc: 'Close social media feeds, messaging apps, and background entertainment.',
-                  icon: Monitor,
-                },
-                {
-                  id: 'waterReady',
-                  title: 'Hydration & Clean Work Surface',
-                  desc: 'Water at desk to prevent unnecessary breaks during high-focus sprints.',
-                  icon: ShieldCheck,
-                },
-                {
-                  id: 'notesReady',
-                  title: 'Required Textbooks & Derivation Notebooks Open',
-                  desc: 'Position study materials before starting the Computer Vision timer.',
-                  icon: CheckSquare,
-                },
-              ].map((item) => {
-                const isChecked = checklist[item.id];
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => toggleChecklist(item.id)}
-                    className={`w-full p-4 rounded-xl border text-left transition-all flex items-start gap-3 ${
-                      isChecked
-                        ? 'border-white bg-white text-black font-semibold shadow-md'
-                        : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700 hover:text-white'
-                    }`}
-                  >
-                    <div className="mt-0.5">
-                      {isChecked ? (
-                        <CheckSquare className="h-4 w-4 text-black shrink-0" />
-                      ) : (
-                        <Square className="h-4 w-4 text-zinc-600 shrink-0" />
-                      )}
-                    </div>
-                    <div>
-                      <div className={`text-xs font-bold ${isChecked ? 'text-black' : 'text-zinc-200'}`}>
-                        {item.title}
-                      </div>
-                      <div className={`text-[11px] mt-0.5 leading-relaxed ${isChecked ? 'text-zinc-700' : 'text-zinc-400'}`}>
-                        {item.desc}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="space-y-2 max-w-md mx-auto">
+              <h2 className="text-xl font-bold text-white">5-Second Breathing Reset</h2>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                A brief intentional breath recalibrates prefrontal focus and releases dopamine friction when feeling distracted.
+              </p>
             </div>
 
-            <button
-              onClick={onLaunchStudySession}
-              className={`w-full py-3.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg ${
-                allChecked
-                  ? 'bg-white hover:bg-zinc-200 text-black shadow-xl'
-                  : 'border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white'
-              }`}
-            >
-              <Play className={`h-3.5 w-3.5 ${allChecked ? 'fill-black' : 'fill-current'}`} />
-              <span>{allChecked ? 'Launch Study Room (All Protocols Met)' : 'Launch Study Room'}</span>
-            </button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <button
+                onClick={startBreathingExercise}
+                className="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-white hover:bg-zinc-200 text-black text-sm font-extrabold transition-all shadow-xl hover:shadow-2xl flex items-center justify-center gap-2.5 active:scale-95"
+              >
+                <Play className="h-4 w-4 fill-black" />
+                <span>Take a 5-Second Reset</span>
+              </button>
+              <button
+                onClick={onLaunchStudySession}
+                className="w-full sm:w-auto py-3.5 px-6 rounded-2xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:text-white hover:border-zinc-700 text-xs font-semibold transition-all"
+              >
+                Go to Study Session
+              </button>
+            </div>
           </div>
+        )}
+
+        {exerciseState === 'breathing' && (
+          <div className="space-y-8 py-6 relative z-10 animate-in fade-in zoom-in-95 duration-200">
+            {/* Animated Circular Breathing Container */}
+            <div className="relative mx-auto h-56 w-56 flex items-center justify-center">
+              {/* Outer breathing aura */}
+              <div 
+                className="absolute inset-0 rounded-full bg-white/10 blur-xl transition-transform duration-75"
+                style={{
+                  transform: `scale(${circleScale * 1.15})`,
+                  opacity: circleOpacity,
+                }}
+              />
+
+              {/* Middle expanding ring */}
+              <div 
+                className="absolute inset-4 rounded-full border border-zinc-600 transition-transform duration-75"
+                style={{
+                  transform: `scale(${circleScale})`,
+                }}
+              />
+
+              {/* Core Breathing Circle */}
+              <div 
+                className="h-36 w-36 rounded-full border-2 border-white bg-zinc-900/90 shadow-2xl flex flex-col items-center justify-center transition-transform duration-75"
+                style={{
+                  transform: `scale(${circleScale})`,
+                }}
+              >
+                <span className="text-xs font-mono font-bold tracking-widest text-zinc-300 uppercase">
+                  {instruction}
+                </span>
+                <span className="text-3xl font-black font-mono text-white mt-0.5">
+                  {secondsRemaining}s
+                </span>
+              </div>
+            </div>
+
+            {/* Live Instruction Caption */}
+            <div className="space-y-1">
+              <div className="text-base font-bold text-white tracking-wide uppercase">
+                {instruction === 'Breathe In' ? 'Deep Inhale Through Nose' : 'Smooth Controlled Exhale'}
+              </div>
+              <div className="text-xs font-mono text-zinc-400">
+                {instruction === 'Breathe In' 
+                  ? 'Feel your chest expand and posture align' 
+                  : 'Let go of tension and clear the distractions'}
+              </div>
+            </div>
+
+            {/* Cancel Button */}
+            <div className="pt-2">
+              <button
+                onClick={handleReset}
+                className="py-2 px-4 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white text-xs font-mono transition-colors inline-flex items-center gap-1.5"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Cancel</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {exerciseState === 'completed' && (
+          <div className="space-y-6 py-6 relative z-10 animate-in fade-in zoom-in-95 duration-300">
+            {/* Completion Badge */}
+            <div className="mx-auto h-24 w-24 rounded-full bg-white text-black flex items-center justify-center shadow-2xl">
+              <CheckCircle2 className="h-12 w-12 text-black" />
+            </div>
+
+            <div className="space-y-2 max-w-md mx-auto">
+              <div className="text-xs font-mono uppercase tracking-widest text-emerald-400 font-bold">
+                Reset Complete
+              </div>
+              <h2 className="text-2xl font-black tracking-tight text-white">
+                Great! You're ready to focus again.
+              </h2>
+              <p className="text-xs text-zinc-300 leading-relaxed">
+                Your respiration has stabilized and cognitive working memory is refreshed. Return to your study session and stay in flow.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-3">
+              <button
+                onClick={onLaunchStudySession}
+                className="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-white hover:bg-zinc-200 text-black text-sm font-extrabold transition-all shadow-xl hover:shadow-2xl flex items-center justify-center gap-2 active:scale-95"
+              >
+                <span>Return to Study Session</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              <button
+                onClick={startBreathingExercise}
+                className="w-full sm:w-auto py-3.5 px-6 rounded-2xl border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:border-zinc-700 text-xs font-semibold transition-all flex items-center justify-center gap-2"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Take Another 5-Second Reset</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Helpful Mindful Habit Tips */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-950 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-white">
+            <Heart className="h-4 w-4 text-white" />
+            <span>Regulate Autonomic Tone</span>
+          </div>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Controlled 5-second breathing immediately stimulates the vagus nerve, reducing restlessness and panic.
+          </p>
         </div>
 
-        {/* Right Column: 60-Sec Mindful Reset & Acoustic Shields (6 cols) */}
-        <div className="lg:col-span-6 space-y-4">
-          {/* 60-Second Box Breathing Reset */}
-          <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl space-y-4 text-center">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3 text-left">
-              <div>
-                <div className="text-xs font-bold text-white uppercase tracking-wider">
-                  60-Second Attention Reset
-                </div>
-                <div className="text-[11px] text-zinc-400">Box Breathing (4-4-4-4) to settle pre-study anxiety</div>
-              </div>
-              <Activity className="h-4 w-4 text-white" />
-            </div>
-
-            <div className="py-4">
-              <div
-                className={`mx-auto h-28 w-28 rounded-full border-2 flex flex-col items-center justify-center transition-all duration-1000 ${
-                  breathingActive
-                    ? breathPhase === 'Inhale'
-                      ? 'scale-110 border-white bg-zinc-900'
-                      : breathPhase === 'Hold'
-                      ? 'scale-110 border-zinc-400 bg-zinc-850'
-                      : 'scale-90 border-zinc-600 bg-zinc-950'
-                    : 'border-zinc-800 bg-zinc-900/60'
-                }`}
-              >
-                <span className="text-xs font-mono font-bold text-white uppercase">
-                  {breathingActive ? breathPhase : 'Ready'}
-                </span>
-                {breathingActive && (
-                  <span className="text-lg font-black font-mono text-white">
-                    {breathSeconds}s
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-center gap-3">
-              {!breathingActive ? (
-                <button
-                  onClick={() => setBreathingActive(true)}
-                  className="py-2 px-5 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-bold transition-colors shadow-md"
-                >
-                  Start 60s Breathing
-                </button>
-              ) : (
-                <button
-                  onClick={() => {
-                    setBreathingActive(false);
-                    setBreathSeconds(60);
-                  }}
-                  className="py-2 px-4 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white text-xs font-mono"
-                >
-                  Reset
-                </button>
-              )}
-            </div>
+        <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-950 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-white">
+            <ShieldCheck className="h-4 w-4 text-white" />
+            <span>Interrupt Impulse Loops</span>
           </div>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Taking 5 seconds pauses reflexive phone checking or opening new browser tabs before it becomes a distraction.
+          </p>
+        </div>
 
-          {/* Acoustic Focus Soundscapes */}
-          <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <div className="text-xs font-bold text-white uppercase tracking-wider">
-                Acoustic Frequency Masking
-              </div>
-              <Volume2 className="h-4 w-4 text-white" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { id: 'binaural', label: 'Binaural Alpha', desc: '10Hz focus synchronization' },
-                { id: 'rain', label: 'Soft Rainfall', desc: 'Pink-noise distraction barrier' },
-                { id: 'library', label: 'Library Solitude', desc: 'Brownian soft ambience' },
-                { id: 'whitenoise', label: 'White Noise', desc: 'Full spectrum acoustic cover' },
-              ].map((s) => {
-                const isActive = selectedAmbient === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => handleSelectSound(s.id as AmbientSoundType)}
-                    className={`p-3 rounded-xl border text-left transition-all ${
-                      isActive
-                        ? 'border-white bg-white text-black font-bold shadow-md'
-                        : 'border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:border-zinc-700 hover:text-white'
-                    }`}
-                  >
-                    <div className="text-xs font-bold">{s.label}</div>
-                    <div className={`text-[10px] mt-0.5 ${isActive ? 'text-zinc-700' : 'text-zinc-500'}`}>{s.desc}</div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {selectedAmbient !== 'none' && (
-              <div className="pt-2 border-t border-zinc-800 space-y-1">
-                <div className="flex items-center justify-between text-xs text-zinc-400">
-                  <span>Sound Volume</span>
-                  <span className="font-mono text-zinc-200">{volume}%</span>
-                </div>
-                <input
-                  type="range"
-                  min="5"
-                  max="100"
-                  value={volume}
-                  onChange={handleVolumeChange}
-                  className="w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-white"
-                />
-              </div>
-            )}
+        <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-950 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-white">
+            <Sparkles className="h-4 w-4 text-white" />
+            <span>Instant Flow Re-entry</span>
           </div>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Short enough to perform right at your desk without disrupting your active Pomodoro or study session cadence.
+          </p>
         </div>
       </div>
     </div>

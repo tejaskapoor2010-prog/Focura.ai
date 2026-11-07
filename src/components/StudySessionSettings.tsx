@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Coffee, Sparkles, Sliders, Check } from 'lucide-react';
-import { StudySettingsConfig, getStudySessionSettings, saveStudySessionSettings } from '../utils/storage';
+import { Clock, Coffee, Check, Compass, Bell, BellOff } from 'lucide-react';
+import { 
+  StudySettingsConfig, 
+  getStudySessionSettings, 
+  saveStudySessionSettings,
+  PRIMARY_TAB_PRESETS 
+} from '../utils/storage';
 
 export interface StudySessionSettingsProps {
   userId: string;
@@ -27,6 +32,18 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
   });
   const [customStudy, setCustomStudy] = useState<string>(() => String(settings.studyMinutes));
   const [customBreak, setCustomBreak] = useState<string>(() => String(settings.breakMinutes));
+
+  // Tab assignment state
+  const [selectedTabPreset, setSelectedTabPreset] = useState<string>(() => {
+    const current = settings.primaryStudyTab || 'Focura Study Room';
+    const match = PRIMARY_TAB_PRESETS.find(p => p.label === current);
+    return match ? match.id : 'custom';
+  });
+  const [customTabName, setCustomTabName] = useState<string>(() => {
+    const current = settings.primaryStudyTab || 'Focura Study Room';
+    const match = PRIMARY_TAB_PRESETS.find(p => p.label === current);
+    return match ? '' : current;
+  });
 
   useEffect(() => {
     onSettingsChange(settings);
@@ -68,6 +85,44 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
     saveStudySessionSettings(userId, updated);
   };
 
+  const handleSelectPrimaryTab = (presetId: string) => {
+    if (disabled) return;
+    setSelectedTabPreset(presetId);
+    let resolvedName = 'Focura Study Room';
+    if (presetId === 'custom') {
+      resolvedName = customTabName.trim() || 'Custom Study Resource';
+    } else {
+      const match = PRIMARY_TAB_PRESETS.find(p => p.id === presetId);
+      if (match) resolvedName = match.label;
+    }
+    const updated: StudySettingsConfig = {
+      ...settings,
+      primaryStudyTab: resolvedName,
+    };
+    setSettings(updated);
+    saveStudySessionSettings(userId, updated);
+  };
+
+  const handleCustomTabChange = (name: string) => {
+    setCustomTabName(name);
+    const updated: StudySettingsConfig = {
+      ...settings,
+      primaryStudyTab: name.trim() || 'Focura Study Room',
+    };
+    setSettings(updated);
+    saveStudySessionSettings(userId, updated);
+  };
+
+  const handleToggleTabAlert = () => {
+    if (disabled) return;
+    const updated: StudySettingsConfig = {
+      ...settings,
+      tabChangeAlertEnabled: !settings.tabChangeAlertEnabled,
+    };
+    setSettings(updated);
+    saveStudySessionSettings(userId, updated);
+  };
+
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl space-y-4">
       {/* Title & Overview */}
@@ -78,7 +133,7 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
           </div>
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">Study Session Settings</h3>
-            <p className="text-xs text-zinc-400">Choose your study duration and scheduled break time</p>
+            <p className="text-xs text-zinc-400">Choose your study duration, primary tab, and alert preferences</p>
           </div>
         </div>
 
@@ -187,6 +242,108 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
             </button>
           </form>
         )}
+      </div>
+
+      {/* NEW: Primary Study Tab Assignment Section */}
+      <div className="pt-2 border-t border-zinc-800/80 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Compass className="h-4 w-4 text-white" />
+            <span className="text-xs font-semibold text-white">Primary Study Tab</span>
+          </div>
+          <span className="text-[11px] font-mono text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded">
+            Target: <span className="text-white font-bold">{settings.primaryStudyTab || 'Focura Study Room'}</span>
+          </span>
+        </div>
+        <p className="text-[11px] text-zinc-400 leading-relaxed">
+          Designate your primary tab so Focura knows your active study material and can warn you if you navigate away.
+        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {PRIMARY_TAB_PRESETS.map((tab) => {
+            const isSelected = selectedTabPreset === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => handleSelectPrimaryTab(tab.id)}
+                className={`p-2.5 rounded-xl border text-left transition-all ${
+                  isSelected
+                    ? 'border-white bg-zinc-900 text-white font-bold shadow-sm'
+                    : 'border-zinc-800 bg-zinc-900/50 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                } disabled:opacity-50`}
+              >
+                <div className="flex items-center justify-between text-xs leading-tight">
+                  <span className="truncate">{tab.label}</span>
+                  {isSelected && <Check className="h-3 w-3 text-white shrink-0 ml-1" />}
+                </div>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => handleSelectPrimaryTab('custom')}
+            className={`p-2.5 rounded-xl border text-left transition-all ${
+              selectedTabPreset === 'custom'
+                ? 'border-white bg-zinc-900 text-white font-bold shadow-sm'
+                : 'border-zinc-800 bg-zinc-900/50 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+            } disabled:opacity-50`}
+          >
+            <div className="flex items-center justify-between text-xs leading-tight">
+              <span className="truncate">Custom Tab Name...</span>
+              {selectedTabPreset === 'custom' && <Check className="h-3 w-3 text-white shrink-0 ml-1" />}
+            </div>
+          </button>
+        </div>
+
+        {selectedTabPreset === 'custom' && (
+          <div className="pt-1">
+            <input
+              type="text"
+              value={customTabName}
+              onChange={(e) => handleCustomTabChange(e.target.value)}
+              placeholder="Enter your custom study tab or resource title..."
+              disabled={disabled}
+              className="w-full px-3 py-1.5 rounded-lg border border-zinc-700 bg-black text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white transition-colors"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* NEW: Tab Change Alert Toggle */}
+      <div className="flex items-center justify-between pt-2 border-t border-zinc-800/80">
+        <div className="flex items-center gap-2.5">
+          {settings.tabChangeAlertEnabled ? (
+            <Bell className="h-4 w-4 text-white" />
+          ) : (
+            <BellOff className="h-4 w-4 text-zinc-500" />
+          )}
+          <div>
+            <div className="text-xs font-semibold text-white">Tab Change Alert</div>
+            <div className="text-[11px] text-zinc-400">
+              Sound a focus chime and show alert if you switch away from your primary tab while studying
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={handleToggleTabAlert}
+          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+            settings.tabChangeAlertEnabled ? 'bg-white' : 'bg-zinc-800'
+          }`}
+          aria-label="Toggle tab change alert"
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full transition-transform ${
+              settings.tabChangeAlertEnabled ? 'translate-x-6 bg-black' : 'translate-x-1 bg-zinc-400'
+            }`}
+          />
+        </button>
       </div>
 
       {/* Auto Breaks Toggle Control */}

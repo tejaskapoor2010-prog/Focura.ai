@@ -57,7 +57,7 @@ export interface LeaderboardEntry {
   badge?: string;
 }
 
-export type FocusState = 'focused' | 'looking_away' | 'phone_posture' | 'absent' | 'drowsy';
+export type FocusState = 'focused' | 'looking_away' | 'phone_posture' | 'absent' | 'drowsy' | 'tab_switch';
 
 export interface DistractionEvent {
   id: string;
@@ -87,6 +87,9 @@ export interface StudySession {
   distractionEvents: DistractionEvent[];
   timeline: FocusTimelinePoint[];
   notes?: string;
+  studyMode?: 'screen' | 'book';
+  primaryStudyTab?: string;
+  tabSwitchCount?: number;
 }
 
 export interface RevisionCard {

@@ -24,6 +24,33 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+    <script>
+      // Immediately clear stale service worker cache and reload on version update
+      (function() {
+        var APP_BUILD_ID = 'focura_shield_v5_20261101';
+        var current = localStorage.getItem('focura_app_build_id');
+        if (current !== APP_BUILD_ID) {
+          localStorage.setItem('focura_app_build_id', APP_BUILD_ID);
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(regs) {
+              for (var i = 0; i < regs.length; i++) {
+                regs[i].unregister();
+              }
+            });
+          }
+          if ('caches' in window) {
+            caches.keys().then(function(keys) {
+              for (var i = 0; i < keys.length; i++) {
+                caches.delete(keys[i]);
+              }
+            });
+          }
+          if (current) {
+            window.location.reload(true);
+          }
+        }
+      })();
+    </script>
   </head>
   <body class="bg-black text-white antialiased selection:bg-zinc-800 selection:text-white">
     <div id="root"></div>

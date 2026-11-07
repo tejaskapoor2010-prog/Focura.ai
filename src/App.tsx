@@ -173,6 +173,7 @@ export default function App() {
 
         {currentTab === 'shield' && (
           <DistractionShield
+            user={user}
             onLaunchStudySession={() => setCurrentTab('study')}
           />
         )}

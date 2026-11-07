@@ -98,6 +98,41 @@ class SoundscapeManager {
   }
 
   /**
+   * Distinct two-tone focus alert when student navigates away or returns from tab switch
+   */
+  public playTabSwitchAlertChime() {
+    try {
+      this.initContext();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      // High alert tone followed by lower tone to signal attention
+      const tones = [740, 493.88]; // F#5, B4
+      tones.forEach((freq, idx) => {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const start = now + idx * 0.14;
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(0.28 * this.volume, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.38);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(start);
+        osc.stop(start + 0.4);
+      });
+    } catch {
+      // Audio context restricted or muted
+    }
+  }
+
+  /**
    * Celebration chime when session finishes
    */
   public playSessionSuccess() {

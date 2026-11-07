@@ -123,9 +123,13 @@ export const AICoachView: React.FC<AICoachViewProps> = ({ user }) => {
     setLoading(true);
 
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 35000);
+
       const response = await fetch('/api/ai/coach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           messages: [...messages, userMessage].map((m) => ({
             role: m.role,
@@ -141,8 +145,10 @@ export const AICoachView: React.FC<AICoachViewProps> = ({ user }) => {
         }),
       });
 
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        throw new Error('Coach API error');
+        throw new Error(`Coach API status: ${response.status}`);
       }
 
       const data = await response.json();
@@ -154,12 +160,12 @@ export const AICoachView: React.FC<AICoachViewProps> = ({ user }) => {
       };
 
       setMessages((prev) => [...prev, botMessage]);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      console.warn('AI Coach fetch warning:', err?.message || err);
       const fallbackMsg: ChatMessage = {
         id: 'msg_err_' + Date.now(),
         role: 'model',
-        content: `I encountered a momentary connection interruption while generating your response. Please ensure your network is stable and send your question again.`,
+        content: `I encountered a momentary connection interruption while connecting to Gemini AI. Please check your internet connection and click retry or re-send your question.`,
         timestamp: Date.now(),
       };
       setMessages((prev) => [...prev, fallbackMsg]);
@@ -296,7 +302,7 @@ export const AICoachView: React.FC<AICoachViewProps> = ({ user }) => {
                 </div>
                 <div className="text-[10px] font-mono text-zinc-400 flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Trained with Gemini 3.8 Flash · Online</span>
+                  <span>Trained with Gemini AI · Online</span>
                 </div>
               </div>
             </div>

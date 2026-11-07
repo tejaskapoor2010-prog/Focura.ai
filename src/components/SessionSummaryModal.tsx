@@ -59,6 +59,11 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   const lookingAwayEvents = session.distractionEvents.filter((d) => d.type === 'looking_away');
   const phonePostureEvents = session.distractionEvents.filter((d) => d.type === 'phone_posture');
   const absentEvents = session.distractionEvents.filter((d) => d.type === 'absent');
+  const tabSwitchEvents = session.distractionEvents.filter(
+    (d) => d.type === 'tab_switch' || d.label.toLowerCase().includes('tab switch')
+  );
+  const totalTabSwitches = session.tabSwitchCount !== undefined ? session.tabSwitchCount : tabSwitchEvents.length;
+  const isBookMode = session.studyMode === 'book';
 
   // AI-generated insight based on metrics
   const getAIAnalysis = () => {
@@ -121,6 +126,11 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                 <span className="text-xs font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-300">
                   {streamMeta.title}
                 </span>
+                {session.primaryStudyTab && (
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-white font-bold">
+                    {session.primaryStudyTab}
+                  </span>
+                )}
               </div>
               <div className="text-xs text-zinc-400 mt-0.5">
                 {session.subject} · {session.subTopic}
@@ -173,12 +183,19 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
           </div>
         </div>
 
-        {/* Distraction Breakdown */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 mb-6">
-          <div className="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-3">
-            Computer Vision Distraction Telemetry
+        {/* Distraction Activity & Tab-Monitoring Summary */}
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 mb-6 space-y-3">
+          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+            <div className="text-xs font-semibold text-zinc-300 uppercase tracking-wider flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-white" />
+              <span>Distraction Telemetry & Activity Summary</span>
+            </div>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300">
+              {isBookMode ? '📖 Book Reading Mode' : `💻 Primary Tab: ${session.primaryStudyTab || 'Focura'}`}
+            </span>
           </div>
-          <div className="grid grid-cols-3 gap-3 text-center">
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
             <div className="p-2.5 rounded-lg bg-black border border-zinc-800">
               <div className="text-[11px] text-zinc-400">Gaze Wander</div>
               <div className="text-lg font-bold font-mono text-zinc-200 mt-0.5">
@@ -201,6 +218,30 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
                 {absentEvents.length}
               </div>
               <div className="text-[10px] text-zinc-500">away events</div>
+            </div>
+
+            <div className="p-2.5 rounded-lg bg-black border border-zinc-800">
+              <div className="text-[11px] text-zinc-400">Tab Switches</div>
+              <div className="text-lg font-bold font-mono text-white mt-0.5">
+                {isBookMode ? '0 (Paused)' : totalTabSwitches}
+              </div>
+              <div className="text-[10px] text-zinc-500">{isBookMode ? 'book mode' : 'tab alerts'}</div>
+            </div>
+          </div>
+
+          {/* Overall Distraction Summary */}
+          <div className="p-3 rounded-xl border border-zinc-800/80 bg-black/60 text-xs text-zinc-300 space-y-1">
+            <div className="font-semibold text-white flex items-center gap-1.5">
+              <span>Overall Distraction Summary:</span>
+            </div>
+            <div className="text-zinc-400 text-[11px] leading-relaxed">
+              {isBookMode ? (
+                <>Book Reading Mode was enabled during this session. Tab-switch monitoring and browser alerts were paused to allow study with physical textbooks and handwritten derivation notes.</>
+              ) : totalTabSwitches === 0 ? (
+                <>Outstanding tab discipline! You recorded <span className="text-white font-semibold">zero tab switches</span> away from <span className="text-white font-semibold">{session.primaryStudyTab || 'your primary study tab'}</span>, preserving continuous working memory.</>
+              ) : (
+                <>Recorded <span className="text-white font-semibold">{totalTabSwitches} tab-switch {totalTabSwitches === 1 ? 'event' : 'events'}</span> away from your primary study tab ({session.primaryStudyTab || 'Focura'}). Reducing tab switches prevents context-switching penalty.</>
+              )}
             </div>
           </div>
         </div>
