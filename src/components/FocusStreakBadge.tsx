@@ -71,46 +71,41 @@ export const FocusStreakBadge: React.FC<FocusStreakBadgeProps> = ({
       {/* ========================================================= */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`group relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition-all shadow-sm active:scale-95 focus:outline-none ${
+        className={`group relative h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-mono font-semibold whitespace-nowrap shrink-0 transition-colors active:scale-95 focus:outline-none ${
           streakData.hasStudiedToday
-            ? 'border-amber-500/50 bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-amber-500/10 text-amber-200 hover:border-amber-400 shadow-amber-500/10'
+            ? 'border-amber-500/40 bg-amber-500/10 text-amber-200 hover:border-amber-400/60'
             : streakData.isAtRisk
-            ? 'border-orange-500/60 bg-gradient-to-r from-orange-500/20 to-red-500/15 text-orange-200 hover:border-orange-400 animate-pulse'
-            : 'border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:border-zinc-700 hover:text-white'
+            ? 'border-orange-500/50 bg-orange-500/15 text-orange-200 hover:border-orange-400/70'
+            : 'border-white/10 bg-white/[0.03] text-zinc-300 hover:border-white/20 hover:bg-white/[0.07] hover:text-white'
         }`}
         title="Focus Streak Gamification Hub · Click to view streak progress"
         aria-label="Focus Streak counter"
       >
-        {/* Animated Flame Icon */}
-        <div className="relative flex items-center justify-center">
-          <Flame 
-            className={`h-4 w-4 transition-transform duration-300 group-hover:scale-125 ${
-              streakData.hasStudiedToday
-                ? 'text-amber-400 fill-amber-400/30 filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)] animate-pulse'
-                : streakData.isAtRisk
-                ? 'text-orange-400 fill-orange-400/20 filter drop-shadow-[0_0_8px_rgba(249,115,22,0.6)]'
-                : 'text-zinc-500'
-            }`} 
-          />
-          {streakData.hasStudiedToday && (
-            <span className="absolute -top-1 -right-1 h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping" />
-          )}
-        </div>
+        {/* Flame Icon */}
+        <Flame 
+          className={`h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110 shrink-0 ${
+            streakData.hasStudiedToday
+              ? 'text-amber-400 fill-amber-400/25'
+              : streakData.isAtRisk
+              ? 'text-orange-400 fill-orange-400/20'
+              : 'text-zinc-500'
+          }`} 
+        />
 
         {/* Days Count */}
-        <span className="font-extrabold tracking-tight">
+        <span className="font-semibold tracking-tight tabular-nums">
           {streakData.currentStreak}
-          <span className="text-[11px] font-medium text-zinc-400 ml-0.5">d</span>
+          <span className="text-[11px] font-normal text-zinc-400 ml-0.5">d</span>
         </span>
 
         {/* Status Indicator Label */}
         {streakData.hasStudiedToday ? (
-          <span className="hidden lg:inline-flex items-center gap-1 text-[10px] px-1.5 py-0.2 rounded-md bg-amber-400/20 text-amber-300 font-extrabold border border-amber-400/30">
+          <span className="hidden lg:inline-flex items-center gap-1 text-[10px] text-amber-300 font-semibold border-l border-amber-400/25 pl-1.5">
             <CheckCircle2 className="h-2.5 w-2.5" />
             <span>ACTIVE</span>
           </span>
         ) : streakData.isAtRisk ? (
-          <span className="hidden lg:inline-flex items-center gap-1 text-[10px] px-1.5 py-0.2 rounded-md bg-orange-500/25 text-orange-200 font-extrabold border border-orange-500/40">
+          <span className="hidden lg:inline-flex items-center text-[10px] text-orange-300 font-semibold border-l border-orange-400/30 pl-1.5">
             <span>AT RISK</span>
           </span>
         ) : (

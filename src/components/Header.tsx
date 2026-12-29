@@ -213,83 +213,76 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       {/* Sleek, Clean Top Header Bar */}
-      <header className="sticky top-0 z-40 w-full border-b border-zinc-800/80 bg-black/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-black/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 gap-3">
           
-          {/* Left Section: Features Drawer Button & Logo */}
-          <div className="flex items-center gap-2.5 sm:gap-4">
-            {/* Features Drawer Toggle Button */}
+          {/* Left Section: Features Drawer Button, Logo & Breadcrumb */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            {/* Features Drawer Toggle Button (Ghost) */}
             <button
               onClick={() => setDrawerOpen(true)}
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white transition-all text-xs font-medium focus:outline-none shadow-sm active:scale-95"
+              className="h-8 inline-flex items-center gap-2 px-2.5 rounded-lg text-zinc-300 hover:bg-white/10 hover:text-white transition-colors text-xs font-medium whitespace-nowrap shrink-0 focus:outline-none active:scale-95"
               title="Open Features Drawer"
               aria-label="Open Features Menu"
             >
-              <Menu className="h-4 w-4" />
-              <span className="hidden sm:inline font-mono text-[11px] font-bold tracking-wide">
+              <Menu className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline text-xs font-medium">
                 Features
               </span>
             </button>
 
+            <span className="hidden sm:block h-4 w-px bg-white/10 shrink-0" aria-hidden="true" />
+
             {/* Brand Logo & Name (Links to Home / Intro) */}
             <button 
               onClick={() => onTabChange('intro')}
-              className="flex items-center gap-2 text-left group focus:outline-none transition-transform active:scale-95 p-0.5"
+              className="inline-flex items-center gap-2 text-left group focus:outline-none transition-transform active:scale-95 shrink-0"
               title="Focura - Home"
             >
-              <FocuraLogo className="h-8 w-8 sm:h-9 sm:w-9" />
-              <span className="font-extrabold text-sm sm:text-base tracking-wider text-white hidden xs:inline">
+              <FocuraLogo className="h-7 w-7" />
+              <span className="font-bold text-sm tracking-wider text-white hidden xs:inline whitespace-nowrap">
                 FOCURA
               </span>
             </button>
 
-            {/* Active Tab Breadcrumb / Pill */}
+            {/* Active Tab Breadcrumb */}
             {activeNavItem && (
-              <div className="hidden md:flex items-center gap-2 pl-2 border-l border-zinc-800">
-                <span className="text-[11px] font-mono text-zinc-500 uppercase">/</span>
-                <span className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-                  <activeNavItem.icon className="h-3.5 w-3.5 text-zinc-400" />
+              <div className="hidden md:flex items-center gap-2 pl-2.5 border-l border-white/10 min-w-0">
+                <span className="text-xs text-zinc-600">/</span>
+                <span className="text-xs font-medium text-zinc-200 inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <activeNavItem.icon className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
                   <span>{activeNavItem.label}</span>
                 </span>
-                {activeNavItem.badge && (
-                  <span className={`text-[9px] px-1 py-0.2 rounded font-mono font-bold ${
-                    activeNavItem.badge === 'ULTRA'
-                      ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
-                      : 'bg-zinc-800 text-zinc-300'
-                  }`}>
-                    {activeNavItem.badge}
-                  </span>
-                )}
               </div>
             )}
           </div>
 
           {/* Right Section: Clean Utility Controls (Get Started, Sound, Stream, Streak, Plan, Profile) */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Quick Get Started Button (Visible when not in Study Room) */}
             {currentTab !== 'study' && (
               <button
                 onClick={() => onTabChange('study')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-black font-extrabold text-xs hover:bg-zinc-200 transition-all shadow-md active:scale-95 group"
+                className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-colors whitespace-nowrap shrink-0 active:scale-95 group"
                 title="Continue towards Study Room"
               >
-                <Timer className="h-3.5 w-3.5 transition-transform group-hover:scale-110" />
-                <span className="font-semibold text-[11px] sm:text-xs">Get Started</span>
-                <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 transition-transform group-hover:translate-x-0.5" />
+                <Timer className="h-3.5 w-3.5" />
+                <span>Get Started</span>
+                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
               </button>
             )}
 
             {/* PWA Install Button */}
             <PWAInstallButton variant="header" />
 
-            {/* Ambient Soundscape Toggle */}
+            {/* Ambient Soundscape Toggle (Ghost when idle) */}
             <div className="relative" ref={soundRef}>
               <button
                 onClick={() => setSoundMenuOpen(!soundMenuOpen)}
-                className={`p-2 rounded-xl text-xs font-medium border transition-colors flex items-center gap-1.5 ${
+                className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   activeSound !== 'none'
-                    ? 'border-white bg-white text-black font-bold shadow-sm'
-                    : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-white hover:border-zinc-700'
+                    ? 'bg-white text-black font-semibold'
+                    : 'text-zinc-300 hover:text-white hover:bg-white/10'
                 }`}
                 title="Ambient Focus Audio"
               >
@@ -301,7 +294,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Sound Dropdown Menu */}
               {soundMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-zinc-800 bg-zinc-950 p-3 shadow-2xl z-50 space-y-3 animate-fadeIn">
+                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-white/10 bg-zinc-950/95 backdrop-blur-xl p-3 shadow-2xl z-50 space-y-3 animate-fadeIn">
                   <div className="text-[11px] font-mono uppercase text-zinc-400 font-bold">
                     Ambient Audio Engine
                   </div>
@@ -319,7 +312,7 @@ export const Header: React.FC<HeaderProps> = ({
                         className={`px-2.5 py-1.5 text-xs rounded-lg text-left transition-colors font-medium ${
                           activeSound === s.id
                             ? 'bg-white text-black font-bold'
-                            : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                            : 'bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08] hover:text-white'
                         }`}
                       >
                         {s.label}
@@ -328,8 +321,8 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
 
                   {activeSound !== 'none' && (
-                    <div className="pt-2 border-t border-zinc-800 space-y-1">
-                      <div className="flex justify-between text-[10px] font-mono text-zinc-400">
+                    <div className="pt-2 border-t border-white/10 space-y-1">
+                      <div className="flex justify-between text-[10px] font-mono text-zinc-400 tabular-nums">
                         <span>Volume</span>
                         <span>{soundVolume}%</span>
                       </div>
@@ -339,7 +332,7 @@ export const Header: React.FC<HeaderProps> = ({
                         max="100"
                         value={soundVolume}
                         onChange={handleVolumeChange}
-                        className="w-full accent-white h-1 bg-zinc-800 rounded-lg cursor-pointer"
+                        className="w-full accent-white h-1 bg-white/15 rounded-lg cursor-pointer"
                       />
                     </div>
                   )}
@@ -351,17 +344,17 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="relative" ref={streamRef}>
               <button
                 onClick={() => setStreamMenuOpen(!streamMenuOpen)}
-                className="px-2.5 py-1.5 rounded-xl border border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:border-zinc-700 text-xs font-medium flex items-center gap-1.5 transition-colors"
+                className="h-8 px-2.5 rounded-lg border border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/[0.07] hover:border-white/20 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                 title="Current Stream"
               >
-                <span className="font-mono text-[11px] uppercase text-zinc-400">
+                <span className="font-mono text-[11px] uppercase">
                   {user.stream}
                 </span>
                 <ChevronDown className="h-3 w-3 text-zinc-500" />
               </button>
 
               {streamMenuOpen && (
-                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-zinc-800 bg-zinc-950 p-1.5 shadow-2xl z-50 space-y-1 animate-fadeIn">
+                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-white/10 bg-zinc-950/95 backdrop-blur-xl p-1.5 shadow-2xl z-50 space-y-1 animate-fadeIn">
                   <div className="px-2.5 py-1 text-[10px] font-mono uppercase text-zinc-500">
                     Switch Stream
                   </div>
@@ -375,7 +368,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className={`w-full px-2.5 py-1.5 text-xs text-left rounded-lg capitalize transition-colors flex items-center justify-between ${
                         user.stream === st
                           ? 'bg-white text-black font-bold'
-                          : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                          : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                       }`}
                     >
                       <span>{st}</span>
@@ -395,62 +388,64 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Plan Tier Badge / Upgrade Action */}
             <button
               onClick={() => onOpenPricing?.()}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all shadow-sm ${
+              className={`h-8 px-2.5 rounded-lg text-[11px] font-mono font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                 currentPlan === 'ultra_premium'
-                  ? 'border border-amber-400/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                  ? 'border border-amber-400/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
                   : currentPlan === 'premium'
-                  ? 'border border-zinc-600 bg-zinc-800 text-white hover:bg-zinc-700'
-                  : 'border border-zinc-800 bg-zinc-900/80 text-zinc-400 hover:text-white hover:border-zinc-700'
+                  ? 'border border-white/20 bg-white/[0.08] text-white hover:bg-white/[0.12]'
+                  : 'border border-white/10 bg-white/[0.03] text-zinc-300 hover:text-white hover:bg-white/[0.07] hover:border-white/20'
               }`}
               title="Click to view subscription tiers or activate Demo plan"
             >
               {currentPlan === 'ultra_premium' ? (
                 <>
                   <Crown className="h-3.5 w-3.5 text-amber-400" />
-                  <span className="text-[10px] tracking-wide">ULTRA</span>
+                  <span>ULTRA</span>
                 </>
               ) : currentPlan === 'premium' ? (
                 <>
                   <Zap className="h-3.5 w-3.5 text-white" />
-                  <span className="text-[10px] tracking-wide">4H PRO</span>
+                  <span>4H PRO</span>
                 </>
               ) : (
                 <>
-                  <span className="text-[10px] tracking-wide">45M FREE</span>
-                  <span className="hidden sm:inline text-[9px] px-1 py-0.2 rounded bg-zinc-800 text-zinc-300">
+                  <span>45M FREE</span>
+                  <span className="hidden sm:inline text-[9px] text-zinc-400 border-l border-white/15 pl-1.5">
                     UPGRADE
                   </span>
                 </>
               )}
             </button>
 
+            <span className="hidden sm:block h-4 w-px bg-white/10 shrink-0" aria-hidden="true" />
+
             {/* Profile Avatar & Dropdown */}
-            <div className="relative" ref={profileRef}>
+            <div className="relative shrink-0" ref={profileRef}>
               <button
                 onClick={() => setProfileOpen(!profileOpen)}
-                className="flex items-center gap-2 p-1 rounded-xl hover:bg-zinc-900 transition-colors focus:outline-none"
+                className="h-8 w-8 rounded-lg overflow-hidden border border-white/15 hover:border-white/35 transition-colors focus:outline-none block"
                 aria-label="User Profile Menu"
               >
                 <img
                   src={user.avatar}
                   alt={user.name}
-                  className="h-8 w-8 rounded-xl border border-zinc-700 object-cover bg-zinc-800 shadow"
+                  className="h-full w-full object-cover bg-zinc-800"
                 />
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-zinc-800 bg-zinc-950 p-2 shadow-2xl z-50 space-y-2 animate-fadeIn">
-                  <div className="px-2.5 py-2 border-b border-zinc-800">
+                <div className="absolute right-0 mt-2 w-64 rounded-xl border border-white/10 bg-zinc-950/95 backdrop-blur-xl p-2 shadow-2xl z-50 space-y-2 animate-fadeIn">
+                  <div className="px-2.5 py-2 border-b border-white/10">
                     <div className="text-xs font-bold text-white truncate">{user.name}</div>
                     <div className="text-[10px] font-mono text-zinc-500 truncate">{user.email}</div>
                     <div className="text-[10px] text-zinc-400 mt-1 flex justify-between items-center">
                       <span>Plan:</span>
-                      <span className={`font-mono font-bold uppercase text-[10px] px-1.5 py-0.2 rounded ${
+                      <span className={`font-mono font-bold uppercase text-[10px] px-1.5 py-0.5 rounded ${
                         currentPlan === 'ultra_premium'
                           ? 'bg-amber-400/20 text-amber-300'
                           : currentPlan === 'premium'
                           ? 'bg-white text-black'
-                          : 'bg-zinc-800 text-zinc-400'
+                          : 'bg-white/[0.06] text-zinc-400'
                       }`}>
                         {currentPlan === 'ultra_premium' ? 'Ultra (Unlimited)' : currentPlan === 'premium' ? 'Pro (4h/day)' : 'Free (45m/day)'}
                       </span>
@@ -463,20 +458,20 @@ export const Header: React.FC<HeaderProps> = ({
                       setProfileOpen(false);
                       onOpenPricing?.();
                     }}
-                    className="w-full px-2.5 py-1.5 text-xs text-left rounded-lg text-amber-300 hover:bg-zinc-900 transition-colors flex items-center justify-between"
+                    className="w-full px-2.5 py-1.5 text-xs text-left rounded-lg text-amber-300 hover:bg-white/[0.06] transition-colors flex items-center justify-between"
                   >
                     <div className="flex items-center gap-2 font-medium">
                       <Crown className="h-3.5 w-3.5 text-amber-400" />
                       <span>Manage Plans & Demo</span>
                     </div>
-                    <span className="text-[9px] font-mono bg-amber-400/20 px-1 py-0.2 rounded font-bold">
+                    <span className="text-[9px] font-mono bg-amber-400/20 px-1 py-0.5 rounded font-bold">
                       DEMO
                     </span>
                   </button>
 
                   <button
                     onClick={onLogout}
-                    className="w-full px-2.5 py-1.5 text-xs text-left rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors flex items-center gap-2"
+                    className="w-full px-2.5 py-1.5 text-xs text-left rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors flex items-center gap-2"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     <span>Sign Out</span>

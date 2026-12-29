@@ -51,6 +51,7 @@ import {
   getUserSubjects, 
   StudySettingsConfig, 
   getStudySessionSettings,
+  saveStudySessionSettings,
   getPrimaryStudyTab,
   savePrimaryStudyTab,
   PRESET_STUDY_TABS,
@@ -195,6 +196,13 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
     setPrimaryStudyTab(tab);
     primaryStudyTabRef.current = tab;
     savePrimaryStudyTab(user.id, tab);
+    const syncedSettings: StudySettingsConfig = {
+      ...studySettingsRef.current,
+      primaryStudyTab: tab.name,
+    };
+    setStudySettings(syncedSettings);
+    studySettingsRef.current = syncedSettings;
+    saveStudySessionSettings(user.id, syncedSettings);
     setShowPrimaryTabModal(false);
   };
 
@@ -887,142 +895,118 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
   const dailyLimitInfo = checkDailyFocusLimit(user, sessionDurationSeconds);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-      {/* Daily Focus Quota Banner */}
-      <div className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg transition-all ${
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 space-y-4">
+      {/* Daily Focus Quota Strip (Understated 1-line) */}
+      <div className={`px-4 py-2 rounded-xl border flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 transition-colors ${
         dailyLimitInfo.plan === 'ultra_premium'
-          ? 'border-amber-400/30 bg-gradient-to-r from-amber-950/20 via-zinc-950 to-zinc-950'
+          ? 'border-amber-400/20 bg-amber-500/[0.04]'
           : dailyLimitInfo.isLimitReached
-          ? 'border-red-500/40 bg-red-950/20'
-          : dailyLimitInfo.plan === 'premium'
-          ? 'border-zinc-700 bg-zinc-950'
-          : 'border-zinc-800 bg-zinc-950'
+          ? 'border-red-500/35 bg-red-500/[0.06]'
+          : 'border-white/[0.08] bg-transparent'
       }`}>
-        <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-xl border ${
-            dailyLimitInfo.plan === 'ultra_premium'
-              ? 'bg-amber-400/20 border-amber-400/30 text-amber-300'
-              : dailyLimitInfo.isLimitReached
-              ? 'bg-red-500/20 border-red-500/30 text-red-400'
-              : 'bg-zinc-900 border-zinc-800 text-zinc-300'
-          }`}>
-            {dailyLimitInfo.plan === 'ultra_premium' ? (
-              <Crown className="h-4 w-4" />
-            ) : dailyLimitInfo.isLimitReached ? (
-              <AlertCircle className="h-4 w-4" />
-            ) : (
-              <Clock className="h-4 w-4" />
-            )}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-white">
-                {dailyLimitInfo.plan === 'ultra_premium' ? (
-                  <span className="text-amber-300">Ultra Master: Unlimited Daily Focus Active</span>
-                ) : dailyLimitInfo.plan === 'premium' ? (
-                  <span>Focus Pro Daily Quota: 4 Hours / Day</span>
-                ) : (
-                  <span>Free Starter Daily Quota: 45 Mins / Day</span>
-                )}
-              </span>
-              <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded font-bold uppercase ${
-                dailyLimitInfo.plan === 'ultra_premium'
-                  ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
-                  : dailyLimitInfo.plan === 'premium'
-                  ? 'bg-white text-black'
-                  : 'bg-zinc-800 text-zinc-400'
-              }`}>
-                {dailyLimitInfo.plan.replace('_', ' ')}
-              </span>
-            </div>
-            <div className="text-[11px] text-zinc-400 mt-0.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {dailyLimitInfo.plan === 'ultra_premium' ? (
+            <Crown className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+          ) : dailyLimitInfo.isLimitReached ? (
+            <AlertCircle className="h-3.5 w-3.5 text-red-400 shrink-0" />
+          ) : (
+            <Clock className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+          )}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0">
+            <span className={`font-medium whitespace-nowrap ${dailyLimitInfo.plan === 'ultra_premium' ? 'text-amber-300' : 'text-zinc-300'}`}>
+              {dailyLimitInfo.plan === 'ultra_premium'
+                ? 'Ultra Master · Unlimited Daily Focus'
+                : dailyLimitInfo.plan === 'premium'
+                ? 'Focus Pro Daily Quota (4 Hours / Day)'
+                : 'Free Starter Daily Quota (45 Mins / Day)'}
+            </span>
+            <span className="hidden sm:inline text-zinc-700">·</span>
+            <span className="text-[11px] text-zinc-500 tabular-nums whitespace-nowrap">
               {dailyLimitInfo.plan === 'ultra_premium' ? (
-                <span>No daily timer caps or tracking restrictions. {dailyLimitInfo.usedMinutes}m focused today.</span>
+                <>{dailyLimitInfo.usedMinutes}m focused today</>
               ) : dailyLimitInfo.isLimitReached ? (
-                <span className="text-red-400 font-bold">
-                  Daily focus limit reached ({dailyLimitInfo.usedMinutes}m / {dailyLimitInfo.maxMinutes}m). Upgrade to continue tracking.
+                <span className="text-red-400 font-medium">
+                  Limit reached ({dailyLimitInfo.usedMinutes}m / {dailyLimitInfo.maxMinutes}m)
                 </span>
               ) : (
-                <span>
-                  {dailyLimitInfo.usedMinutes}m used today · <span className="font-mono text-white font-bold">{dailyLimitInfo.remainingMinutes}m remaining</span>
-                </span>
+                <>
+                  {dailyLimitInfo.usedMinutes}m used · <span className="text-zinc-300 font-medium">{dailyLimitInfo.remainingMinutes}m remaining</span>
+                </>
               )}
-            </div>
+            </span>
           </div>
         </div>
 
         {/* Action Button */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center shrink-0">
           {dailyLimitInfo.plan === 'ultra_premium' ? (
             <button
               onClick={() => onOpenPricing?.()}
-              className="px-3 py-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-xs font-mono font-bold flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1 rounded-lg border border-amber-400/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
-              <Crown className="h-3.5 w-3.5" />
+              <Crown className="h-3 w-3" />
               <span>Ultra Active</span>
             </button>
           ) : (
             <button
               onClick={() => onOpenPricing?.(dailyLimitInfo.plan === 'free' ? 'premium' : 'ultra_premium')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all shadow-md ${
-                dailyLimitInfo.isLimitReached
-                  ? 'bg-white text-black hover:bg-zinc-200 animate-pulse'
-                  : 'bg-white text-black hover:bg-zinc-200'
-              }`}
+              className="px-3.5 py-1.5 rounded-lg bg-white text-black hover:bg-zinc-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               <span>{dailyLimitInfo.plan === 'free' ? 'Upgrade to 4h or Unlimited' : 'Go Unlimited + Leaderboard'}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3 w-3" />
             </button>
           )}
         </div>
       </div>
-      {/* Top Banner / Stream Info in High-Contrast Black & White */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border border-zinc-800 bg-zinc-950 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-black font-extrabold shadow-md">
-            <BookOpen className="h-5 w-5" />
+
+      {/* Compact Focus Room Header Row */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 p-4 rounded-xl border border-white/10 bg-white/[0.03]">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/[0.06] border border-white/10 text-white/80 shrink-0">
+            <BookOpen className="h-4 w-4" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-white">{streamMeta.title} Focus Room</span>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-300">
-                {streamMeta.badge}
-              </span>
-            </div>
-            <div className="text-xs text-zinc-400">
-              Target Exam: <span className="text-zinc-200 font-bold">{user.targetExam || 'General'}</span> · Daily Goal: <span className="font-mono text-white font-bold">{user.dailyGoalMinutes}m</span>
+          <div className="min-w-0">
+            <h1 className="text-base font-semibold tracking-tight text-white truncate">
+              {streamMeta.title} Focus Room
+            </h1>
+            <div className="text-xs text-zinc-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+              <span className="text-zinc-300">{streamMeta.badge}</span>
+              <span className="text-zinc-600">·</span>
+              <span>Target Exam: <span className="text-zinc-200 font-medium">{user.targetExam || 'General'}</span></span>
+              <span className="text-zinc-600">·</span>
+              <span>Daily Goal: <span className="text-zinc-200 font-medium">{user.dailyGoalMinutes}m</span></span>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {/* Phone Shield Toggle */}
           <button
             onClick={() => setPhoneShieldActive(!phoneShieldActive)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+            className={`h-8 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
               phoneShieldActive
-                ? 'border-white bg-white text-black font-bold'
-                : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+                ? 'border-white bg-white text-black font-semibold'
+                : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:bg-white/[0.08] hover:text-white'
             }`}
             title="Actively detects smartphone usage and phone calls"
           >
             <Smartphone className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Phone Shield</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-bold ${phoneShieldActive ? 'bg-black text-white' : 'bg-zinc-800 text-zinc-400'}`}>
+            <span>Phone Shield</span>
+            <span className={`text-[10px] font-mono font-semibold ${phoneShieldActive ? 'text-black/70' : 'text-zinc-500'}`}>
               {phoneShieldActive ? 'ON' : 'OFF'}
             </span>
           </button>
 
           {/* CV Sensitivity selector */}
-          <div className="hidden md:flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-900/90 text-xs">
-            <span className="text-[11px] text-zinc-400 mr-1">Sens:</span>
+          <div className="hidden md:inline-flex items-center h-8 p-0.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs shrink-0">
+            <span className="text-[11px] text-zinc-500 px-2 whitespace-nowrap">Sens</span>
             {(['high', 'normal', 'low'] as const).map((s) => (
               <button
                 key={s}
                 onClick={() => setCvSensitivity(s)}
-                className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                className={`h-7 px-2.5 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors ${
                   cvSensitivity === s
-                    ? 'bg-white text-black font-bold'
+                    ? 'bg-white text-black font-semibold'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -1034,21 +1018,21 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
           {/* Audio Alert Toggle */}
           <button
             onClick={() => setDistractionAlertsEnabled(!distractionAlertsEnabled)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+            className={`h-8 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
               distractionAlertsEnabled
-                ? 'border-zinc-600 bg-zinc-800 text-white font-bold'
-                : 'border-zinc-800 bg-zinc-900 text-zinc-400'
+                ? 'border-white/25 bg-white/[0.09] text-white'
+                : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.07]'
             }`}
             title="Alert bell when distracted"
           >
-            {distractionAlertsEnabled ? <Bell className="h-3.5 w-3.5 text-white" /> : <BellOff className="h-3.5 w-3.5" />}
+            {distractionAlertsEnabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">Alerts</span>
           </button>
 
           {/* Fullscreen Focus Toggle */}
           <button
             onClick={toggleFullscreen}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white transition-colors flex items-center gap-1.5"
+            className="h-8 px-3 rounded-lg text-xs font-medium border border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/[0.08] hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">{isFullscreen ? 'Exit Focus Shield' : 'Focus Shield'}</span>
@@ -1056,141 +1040,142 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
         </div>
       </div>
 
-      {/* Study Mode Selector Banner: Screen Study vs Book Reading */}
-      <div className="p-4 rounded-2xl border border-zinc-800 bg-zinc-950 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-black font-extrabold shadow-sm shrink-0">
-            {studyMode === 'screen' ? <Laptop className="h-6 w-6" /> : <BookOpen className="h-6 w-6" />}
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-mono tracking-wider uppercase text-zinc-400">STUDY TARGET MODE:</span>
-              <span className="text-xs font-bold text-white uppercase px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700">
-                {studyMode === 'screen' ? '💻 Screen / Digital Study' : '📖 Physical Book / Notes Reading'}
-              </span>
-              <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${studyMode === 'book' ? 'bg-white text-black' : 'bg-zinc-800 text-zinc-300'}`}>
-                {studyMode === 'book' ? 'Downward Gaze = Focused' : 'Looking Down = Phone Alert'}
-              </span>
+      {/* Side-by-Side: Study Target Mode & Primary Study Tab */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        {/* Study Target Mode Card */}
+        <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] flex flex-col h-full">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/[0.06] border border-white/10 text-white/80 shrink-0 mt-0.5">
+              {studyMode === 'screen' ? <Laptop className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
             </div>
-            <p className="text-xs text-zinc-400 mt-1 leading-snug">
-              {studyMode === 'screen'
-                ? 'Active Computer Vision tracks screen alignment. Looking down away from the screen flags smartphone distraction.'
-                : 'Reading from a textbook, notebook, or writing on paper. Looking down at your desk is detected as 100% focused study; phone alerts for downward gaze are disabled.'}
-            </p>
-          </div>
-        </div>
-
-        {/* Toggle Mode Buttons */}
-        <div className="inline-flex p-1 rounded-xl bg-zinc-900 border border-zinc-800 shrink-0 self-start md:self-auto">
-          <button
-            type="button"
-            onClick={() => handleSetStudyMode('screen')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all ${
-              studyMode === 'screen'
-                ? 'bg-white text-black font-bold shadow-md'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Laptop className="h-4 w-4" />
-            <span>Screen Mode</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSetStudyMode('book')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all ${
-              studyMode === 'book'
-                ? 'bg-white text-black font-bold shadow-md'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>Book Reading</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Select Your Primary Study Tab Setting (Screen Mode Only) */}
-      {studyMode === 'screen' ? (
-        <div className="p-4 rounded-2xl border border-zinc-800 bg-zinc-950 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-900 border border-zinc-800 text-white font-extrabold shrink-0">
-              <Globe className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-mono tracking-wider uppercase text-zinc-400">
-                  PRIMARY STUDY TAB:
-                </span>
-                <span className="text-xs font-bold text-white px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-                  {primaryStudyTab.name}
-                  {primaryStudyTab.domain && (
-                    <span className="text-[10px] font-mono text-zinc-400">({primaryStudyTab.domain})</span>
-                  )}
-                </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
-                  Allowed: {primaryStudyTab.name} + Focura
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="text-sm font-semibold text-white">Study Target Mode</span>
+                <span className="text-[11px] text-zinc-400">
+                  {studyMode === 'book' ? '· Downward gaze = Focused' : '· Looking down = Phone alert'}
                 </span>
               </div>
-              <p className="text-xs text-zinc-400 mt-1">
-                Your registered digital study source. Switching away to any unapproved tab or app counts as a distraction alert when returning.
+              <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                {studyMode === 'screen'
+                  ? 'Active Computer Vision tracks screen alignment and flags looking down as phone distraction.'
+                  : 'Textbook or notebook study. Downward gaze is treated as focused study with phone alerts paused.'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 self-start md:self-auto">
-            {primaryStudyTab.url && (
-              <a
-                href={primaryStudyTab.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                title={`Open ${primaryStudyTab.name} in a new tab`}
+          {/* Toggle Mode Buttons */}
+          <div className="mt-auto pt-4 flex items-center">
+            <div className="inline-flex p-0.5 rounded-lg bg-black/50 border border-white/10">
+              <button
+                type="button"
+                onClick={() => handleSetStudyMode('screen')}
+                className={`h-8 px-3.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                  studyMode === 'screen'
+                    ? 'bg-white text-black font-semibold'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
               >
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span>Open {primaryStudyTab.name}</span>
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowPrimaryTabModal(true)}
-              disabled={isSessionActive}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
-                isSessionActive
-                  ? 'border border-zinc-800 bg-zinc-900/60 text-zinc-500 cursor-not-allowed'
-                  : 'bg-white hover:bg-zinc-200 text-black shadow-md'
-              }`}
-              title={isSessionActive ? 'Primary study tab is locked during active session' : 'Change primary study tab'}
-            >
-              <Monitor className="h-3.5 w-3.5" />
-              <span>Select Primary Tab</span>
-            </button>
+                <Laptop className="h-3.5 w-3.5" />
+                <span>Screen Mode</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetStudyMode('book')}
+                className={`h-8 px-3.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                  studyMode === 'book'
+                    ? 'bg-white text-black font-semibold'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Book Reading</span>
+              </button>
+            </div>
           </div>
         </div>
-      ) : (
-        <div className="p-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/70 flex items-center gap-3 text-xs text-zinc-400">
-          <Info className="h-4 w-4 text-zinc-300 shrink-0" />
-          <span>
-            <strong className="text-white">Book Reading Mode Active:</strong> Tab monitoring, domain restrictions, and tab-switch alerts are disabled so you can study physical textbooks and notes without digital distraction alerts.
-          </span>
-        </div>
-      )}
+
+        {/* Primary Study Tab Card (Screen Mode) / Book Reading Notice */}
+        {studyMode === 'screen' ? (
+          <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] flex flex-col h-full">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/[0.06] border border-white/10 text-white/80 shrink-0 mt-0.5">
+                <Globe className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="text-sm font-semibold text-white">Primary Study Tab</span>
+                  <span className="text-xs font-medium text-zinc-200">
+                    {primaryStudyTab.name}
+                    {primaryStudyTab.domain && (
+                      <span className="text-[11px] font-mono text-zinc-500 ml-1">({primaryStudyTab.domain})</span>
+                    )}
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                  Allowed: {primaryStudyTab.name} + Focura. Switching to other tabs logs a distraction when you return.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-auto pt-4 flex flex-wrap items-center gap-2">
+              {primaryStudyTab.url && (
+                <a
+                  href={primaryStudyTab.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-8 px-3 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-200 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  title={`Open ${primaryStudyTab.name} in a new tab`}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open {primaryStudyTab.name}</span>
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowPrimaryTabModal(true)}
+                disabled={isSessionActive}
+                className={`h-8 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                  isSessionActive
+                    ? 'border border-white/10 bg-white/[0.03] text-zinc-500 cursor-not-allowed'
+                    : 'bg-white hover:bg-zinc-200 text-black'
+                }`}
+                title={isSessionActive ? 'Primary study tab is locked during active session' : 'Change primary study tab'}
+              >
+                <Monitor className="h-3.5 w-3.5" />
+                <span>Select Primary Tab</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] flex items-start gap-3 h-full">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/[0.06] border border-white/10 text-white/80 shrink-0 mt-0.5">
+              <Info className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-white">Book Reading Mode Active</div>
+              <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                Tab monitoring, domain restrictions, and tab-switch alerts are paused so you can focus on physical textbooks and notes without digital alerts.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Live Tab Switch Alert Banner */}
       {tabSwitchAlert && (
-        <div className="p-4 rounded-2xl border-2 border-white bg-zinc-950 text-white flex items-center justify-between gap-3 shadow-2xl animate-bounce">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-black font-extrabold shrink-0">
-              <Monitor className="h-5 w-5" />
+        <div className="px-4 py-3 rounded-xl border border-white/70 bg-white/[0.06] text-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-black shrink-0">
+              <Monitor className="h-4 w-4" />
             </div>
-            <div>
-              <div className="text-sm font-extrabold text-white">Tab Switch Recorded</div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-white">Tab Switch Recorded</div>
               <div className="text-xs text-zinc-300">{tabSwitchAlert}</div>
             </div>
           </div>
           <button
             onClick={() => setTabSwitchAlert(null)}
-            className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs transition-colors shrink-0"
+            className="h-8 px-3 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-xs whitespace-nowrap transition-colors shrink-0"
           >
             I'm Back Focusing
           </button>
@@ -1199,18 +1184,18 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
 
       {/* Dedicated Rest Break Screen */}
       {isOnBreak ? (
-        <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-2xl space-y-6 animate-in fade-in zoom-in-95 my-4">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-white text-black shadow-xl">
-            <Coffee className="h-10 w-10 stroke-[2.2]" />
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-6 animate-in fade-in zoom-in-95 my-4">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-black">
+            <Coffee className="h-8 w-8 stroke-[2.2]" />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-center gap-2">
-              <span className="text-xs font-mono font-bold uppercase tracking-widest px-2.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-300">
+              <span className="text-[11px] font-mono font-semibold uppercase tracking-widest px-2.5 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-zinc-300">
                 {breakFinished ? 'BREAK FINISHED' : 'SCHEDULED REST BREAK'}
               </span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white">
               {breakFinished ? 'Break Finished! Ready to Resume?' : 'Rest Your Eyes & Stretch'}
             </h2>
             <p className="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
@@ -1221,8 +1206,8 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
           </div>
 
           {/* Break Countdown Display */}
-          <div className="p-6 sm:p-8 rounded-3xl border border-zinc-800 bg-black max-w-sm mx-auto shadow-inner space-y-2">
-            <div className="font-mono text-5xl sm:text-6xl font-black tracking-tight text-white tabular-nums">
+          <div className="p-6 sm:p-8 rounded-xl border border-white/10 bg-black/50 max-w-sm mx-auto space-y-2">
+            <div className="font-mono text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums">
               {formatTime(breakRemainingSeconds)}
             </div>
             <div className="text-[11px] font-mono text-zinc-500 uppercase tracking-widest">
@@ -1236,17 +1221,17 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
               <>
                 <button
                   onClick={handleResumeStudyingAfterBreak}
-                  className="w-full sm:w-auto py-3 px-6 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs shadow-xl transition-all flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto h-10 px-6 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-xs transition-colors inline-flex items-center justify-center gap-2"
                 >
-                  <Play className="h-4 w-4 fill-black" />
+                  <Play className="h-3.5 w-3.5 fill-black" />
                   <span>Resume Studying</span>
                 </button>
 
                 <button
                   onClick={handleCompleteSession}
-                  className="w-full sm:w-auto py-3 px-5 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto h-10 px-5 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-2"
                 >
-                  <Square className="h-4 w-4 fill-white" />
+                  <Square className="h-3.5 w-3.5 fill-white" />
                   <span>Finish Session & View Report</span>
                 </button>
               </>
@@ -1254,14 +1239,14 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
               <>
                 <button
                   onClick={handleSkipBreak}
-                  className="w-full sm:w-auto py-2.5 px-5 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white font-semibold text-xs transition-colors"
+                  className="w-full sm:w-auto h-9 px-5 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white font-medium text-xs transition-colors"
                 >
                   Skip Break
                 </button>
 
                 <button
                   onClick={handleCompleteSession}
-                  className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs transition-all shadow-md"
+                  className="w-full sm:w-auto h-9 px-5 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-xs transition-colors"
                 >
                   Finish Session
                 </button>
@@ -1273,10 +1258,12 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
         <>
           {/* Pre-Study Preparation: Settings & Checklist before session starts */}
           {!isSessionActive && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
               <StudySessionSettings
                 userId={user.id}
                 onSettingsChange={handleSettingsChange}
+                primaryStudyTab={primaryStudyTab}
+                onPrimaryStudyTabChange={handleSelectPrimaryTab}
                 disabled={isSessionActive}
               />
               <StudyChecklist
@@ -1290,10 +1277,10 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
           )}
 
           {/* Main Grid: Left = Video CV HUD / Right = Timer & Study Config */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Column: Computer Vision Webcam & Overlay (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="relative aspect-video w-full rounded-2xl border border-zinc-800 bg-black overflow-hidden shadow-2xl flex items-center justify-center">
+          <div className="relative aspect-video w-full rounded-xl border border-white/10 bg-black overflow-hidden flex items-center justify-center">
             {/* The Video Element */}
             <video
               ref={videoRef}
@@ -1316,10 +1303,10 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
             {/* Inactive Camera State */}
             {!cameraActive && (
               <div className="p-6 text-center max-w-sm">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-900 border border-zinc-800 text-white mb-4 shadow-lg">
-                  <Camera className="h-7 w-7 text-white" />
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.05] border border-white/10 text-white mb-4">
+                  <Camera className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-base font-bold text-white mb-1">
+                <h3 className="text-sm font-semibold text-white mb-1.5">
                   Computer Vision Focus Detection
                 </h3>
                 <p className="text-xs text-zinc-400 mb-5 leading-relaxed">
@@ -1327,9 +1314,9 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                 </p>
                 <button
                   onClick={startCamera}
-                  className="py-2.5 px-5 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs shadow-xl transition-all inline-flex items-center gap-2"
+                  className="h-9 px-5 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-xs transition-colors inline-flex items-center gap-2"
                 >
-                  <Camera className="h-4 w-4" />
+                  <Camera className="h-3.5 w-3.5" />
                   <span>Enable Webcam Vision</span>
                 </button>
               </div>
@@ -1431,55 +1418,55 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
             )}
           </div>
 
-          {/* Real-time Focus Score Metric bar in Monochrome */}
+          {/* Real-time Focus Score Metric bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl border border-zinc-800 bg-zinc-950">
-              <div className="text-[10px] font-mono uppercase text-zinc-400 mb-1">
+            <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03]">
+              <div className="text-[11px] font-medium text-zinc-400 mb-1">
                 Real-Time Quality
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xl font-extrabold font-mono text-white">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl font-semibold font-mono text-white tabular-nums">
                   {detectionResult?.focusScoreRealtime || 95}%
                 </span>
-                <span className="text-[10px] text-zinc-500">Live</span>
+                <span className="text-[11px] text-zinc-500">live</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-zinc-800 bg-zinc-950">
-              <div className="text-[10px] font-mono uppercase text-zinc-400 mb-1">
+            <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03]">
+              <div className="text-[11px] font-medium text-zinc-400 mb-1">
                 Total Distractions
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xl font-extrabold font-mono text-white">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl font-semibold font-mono text-white tabular-nums">
                   {distractionEvents.length}
                 </span>
-                <span className="text-[10px] text-zinc-500">logged</span>
+                <span className="text-[11px] text-zinc-500">logged</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-zinc-800 bg-zinc-950">
-              <div className="text-[10px] font-mono uppercase text-zinc-400 mb-1">
+            <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03]">
+              <div className="text-[11px] font-medium text-zinc-400 mb-1">
                 Tab Switches
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className={`text-xl font-extrabold font-mono ${studyMode === 'screen' ? 'text-white' : 'text-zinc-600'}`}>
+              <div className="flex items-baseline gap-1.5">
+                <span className={`text-xl font-semibold font-mono tabular-nums ${studyMode === 'screen' ? 'text-white' : 'text-zinc-600'}`}>
                   {studyMode === 'screen' ? tabSwitchCount : 'N/A'}
                 </span>
-                <span className="text-[10px] text-zinc-500">{studyMode === 'screen' ? 'switches' : 'book mode'}</span>
+                <span className="text-[11px] text-zinc-500">{studyMode === 'screen' ? 'switches' : 'book mode'}</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-zinc-800 bg-zinc-950">
-              <div className="text-[10px] font-mono uppercase text-zinc-400 mb-1">
+            <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03]">
+              <div className="text-[11px] font-medium text-zinc-400 mb-1">
                 Focus Consistency
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-xl font-extrabold font-mono text-white">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl font-semibold font-mono text-white tabular-nums">
                   {sessionDurationSeconds > 0
                     ? Math.round((focusedSeconds / sessionDurationSeconds) * 100)
                     : 100}%
                 </span>
-                <span className="text-[10px] text-zinc-500">ratio</span>
+                <span className="text-[11px] text-zinc-500">ratio</span>
               </div>
             </div>
           </div>
@@ -1488,9 +1475,9 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
         {/* Right Column: Timer, Session Controls & Subject Selection (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
           {/* Timer Display Card */}
-          <div className="p-6 rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl text-center space-y-5">
+          <div className="p-6 rounded-xl border border-white/10 bg-white/[0.03] text-center space-y-5">
             {/* Mode Selector Tabs */}
-            <div className="inline-flex p-1 rounded-xl bg-zinc-900 border border-zinc-800">
+            <div className="inline-flex p-1 rounded-lg bg-black/50 border border-white/10">
               {[
                 { id: 'countdown', label: 'Pomodoro Target' },
                 { id: 'stopwatch', label: 'Free Flow Stopwatch' },
@@ -1499,9 +1486,9 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                   key={m.id}
                   onClick={() => !isSessionActive && setTimerMode(m.id as any)}
                   disabled={isSessionActive}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors ${
                     timerMode === m.id
-                      ? 'bg-white text-black font-bold shadow-sm'
+                      ? 'bg-white text-black font-semibold'
                       : 'text-zinc-400 hover:text-white disabled:opacity-50'
                   }`}
                 >
@@ -1525,10 +1512,10 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                         breakMinutes: breakM,
                       });
                     }}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono font-medium transition-all ${
+                    className={`h-7 px-3 rounded-md text-xs font-mono font-medium tabular-nums transition-colors ${
                       timerTargetMinutes === mins
-                        ? 'bg-white text-black font-bold shadow-md'
-                        : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white hover:border-zinc-700'
+                        ? 'bg-white text-black font-semibold'
+                        : 'bg-white/[0.03] text-zinc-400 border border-white/10 hover:text-white hover:border-white/20'
                     }`}
                   >
                     {mins}m
@@ -1536,10 +1523,10 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                 ))}
                 <button
                   onClick={() => setShowCustomModal(true)}
-                  className={`px-3 py-1 rounded-lg text-xs font-mono font-medium transition-all ${
+                  className={`h-7 px-3 rounded-md text-xs font-mono font-medium transition-colors ${
                     ![25, 45, 50, 90].includes(timerTargetMinutes)
-                      ? 'bg-white text-black font-bold shadow-md'
-                      : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white'
+                      ? 'bg-white text-black font-semibold'
+                      : 'bg-white/[0.03] text-zinc-400 border border-white/10 hover:text-white hover:border-white/20'
                   }`}
                 >
                   {![25, 45, 50, 90].includes(timerTargetMinutes) ? `${timerTargetMinutes}m` : 'Custom'}
@@ -1548,22 +1535,22 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
             )}
 
             {/* Circular Progress & Giant Digital Tabular Timer */}
-            <div className="relative flex items-center justify-center my-3">
-              <svg className="w-52 h-52 transform -rotate-90">
+            <div className="relative flex items-center justify-center my-2">
+              <svg className="w-48 h-48 transform -rotate-90">
                 <circle
-                  cx="104"
-                  cy="104"
+                  cx="96"
+                  cy="96"
                   r="70"
-                  stroke="#27272A"
-                  strokeWidth="6"
+                  stroke="rgba(255,255,255,0.1)"
+                  strokeWidth="5"
                   fill="transparent"
                 />
                 <circle
-                  cx="104"
-                  cy="104"
+                  cx="96"
+                  cy="96"
                   r="70"
                   stroke="#FFFFFF"
-                  strokeWidth="6"
+                  strokeWidth="5"
                   strokeDasharray="440"
                   strokeDashoffset={strokeDashoffset}
                   strokeLinecap="round"
@@ -1573,7 +1560,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
               </svg>
 
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-mono text-4xl sm:text-5xl font-black tracking-tight text-white tabular-nums drop-shadow-md">
+                <span className="font-mono text-4xl font-bold tracking-tight text-white tabular-nums">
                   {displayTimer}
                 </span>
                 <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest mt-1">
@@ -1584,14 +1571,14 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
               </div>
             </div>
 
-            <div className="text-xs font-mono text-zinc-400">
+            <div className="text-xs text-zinc-400">
               {isSessionActive ? (
                 isPaused ? (
-                  <span className="text-zinc-300 font-bold">⏸ SESSION PAUSED</span>
+                  <span className="text-zinc-300 font-medium">Session paused</span>
                 ) : (
-                  <span className="text-white font-bold flex items-center justify-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-white animate-ping" />
-                    <span>AI COMPUTER VISION ACTIVE</span>
+                  <span className="text-white font-medium inline-flex items-center justify-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                    <span>Computer vision active</span>
                   </span>
                 )
               ) : (
@@ -1600,11 +1587,11 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
             </div>
 
             {/* Main Action Buttons */}
-            <div className="flex items-center justify-center gap-2 pt-2">
+            <div className="flex items-center justify-center gap-2 pt-1">
               {!isSessionActive ? (
                 <button
                   onClick={handleStartSession}
-                  className="w-full py-3.5 px-6 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-sm transition-all shadow-xl flex items-center justify-center gap-2"
+                  className="w-full h-10 px-6 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2"
                 >
                   <Play className="h-4 w-4 fill-black" />
                   <span>Start Studying</span>
@@ -1613,15 +1600,15 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                 <>
                   <button
                     onClick={handlePauseResume}
-                    className="flex-1 py-3 px-4 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2"
+                    className="flex-1 h-10 px-4 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-white font-semibold text-xs transition-colors inline-flex items-center justify-center gap-2"
                   >
-                    {isPaused ? <Play className="h-4 w-4 fill-white" /> : <Pause className="h-4 w-4" />}
+                    {isPaused ? <Play className="h-3.5 w-3.5 fill-white" /> : <Pause className="h-3.5 w-3.5" />}
                     <span>{isPaused ? 'Resume' : 'Pause'}</span>
                   </button>
 
                   <button
                     onClick={handleResetSession}
-                    className="p-3 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white transition-colors"
+                    className="h-10 w-10 rounded-lg border border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors inline-flex items-center justify-center shrink-0"
                     title="Reset Session"
                   >
                     <RotateCcw className="h-4 w-4" />
@@ -1629,9 +1616,9 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
 
                   <button
                     onClick={handleCompleteSession}
-                    className="flex-1 py-3 px-4 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs transition-all shadow-lg flex items-center justify-center gap-2"
+                    className="flex-1 h-10 px-4 rounded-lg bg-white hover:bg-zinc-200 text-black font-semibold text-xs transition-colors inline-flex items-center justify-center gap-2"
                   >
-                    <Square className="h-4 w-4 fill-black" />
+                    <Square className="h-3.5 w-3.5 fill-black" />
                     <span>Finish Session</span>
                   </button>
                 </>
@@ -1640,13 +1627,13 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
           </div>
 
           {/* Subject & Topic Selector Card */}
-          <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-950 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+          <div className="p-5 rounded-xl border border-white/10 bg-white/[0.03] space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-white">
                 Current Study Topic
               </span>
-              <span className="text-[10px] font-mono text-zinc-400 border border-zinc-800 px-2 py-0.5 rounded">
-                {user.stream.toUpperCase()} STREAM
+              <span className="text-[11px] font-mono text-zinc-400 uppercase whitespace-nowrap">
+                {user.stream}
               </span>
             </div>
 
@@ -1657,7 +1644,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                 value={selectedSubjectId}
                 disabled={isSessionActive}
                 onChange={(e) => setSelectedSubjectId(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-white focus:outline-none disabled:opacity-60"
+                className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-xs text-white focus:border-white/50 focus:outline-none disabled:opacity-60"
               >
                 {subjects.map((sub) => (
                   <option key={sub.id} value={sub.id}>
@@ -1675,7 +1662,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                   value={selectedTopic}
                   disabled={isSessionActive}
                   onChange={(e) => setSelectedTopic(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs text-white focus:border-white focus:outline-none disabled:opacity-60"
+                  className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-xs text-white focus:border-white/50 focus:outline-none disabled:opacity-60"
                 >
                   {selectedSubject.subTopics.map((top) => (
                     <option key={top} value={top}>
@@ -1696,7 +1683,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                   value={customTopic}
                   onChange={(e) => setCustomTopic(e.target.value)}
                   placeholder="e.g. Thermodynamics Practice Problems"
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs text-white focus:border-white focus:outline-none"
+                  className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-xs text-white focus:border-white/50 focus:outline-none"
                 />
               </div>
             )}
@@ -1709,8 +1696,8 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
       {/* Custom Minutes Modal */}
       {showCustomModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-950 p-6 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-bold text-white">Set Custom Study Duration</h3>
+          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-950/95 p-6 space-y-4 shadow-2xl">
+            <h3 className="text-sm font-semibold text-white">Set Custom Study Duration</h3>
             <p className="text-xs text-zinc-400">
               Enter the duration in minutes for this focused session:
             </p>
@@ -1721,7 +1708,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                 max="240"
                 value={customMinutesInput}
                 onChange={(e) => setCustomMinutesInput(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-zinc-900 text-sm font-mono text-white focus:outline-none focus:border-white"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-white/10 bg-white/[0.04] text-sm font-mono tabular-nums text-white focus:outline-none focus:border-white/60"
                 placeholder="e.g. 50"
               />
               <span className="text-xs font-mono text-zinc-400">min</span>
@@ -1729,7 +1716,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setShowCustomModal(false)}
-                className="px-3 py-2 text-xs font-medium text-zinc-400 hover:text-white"
+                className="h-8 px-3 text-xs font-medium text-zinc-400 hover:text-white"
               >
                 Cancel
               </button>
@@ -1741,7 +1728,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
                   }
                   setShowCustomModal(false);
                 }}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-white text-black hover:bg-zinc-200 transition-colors"
+                className="h-8 px-4 text-xs font-semibold rounded-lg bg-white text-black hover:bg-zinc-200 transition-colors"
               >
                 Save Target
               </button>
@@ -1752,13 +1739,13 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
       {/* Daily Focus Limit Reached Modal */}
       {showDailyLimitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-          <div className="relative w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-950 p-6 shadow-2xl text-center space-y-4">
-            <div className="mx-auto h-14 w-14 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-xl">
-              <Clock className="h-7 w-7" />
+          <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950/95 p-6 shadow-2xl text-center space-y-4">
+            <div className="mx-auto h-12 w-12 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-400">
+              <Clock className="h-6 w-6" />
             </div>
 
             <div>
-              <h3 className="text-lg font-extrabold text-white">
+              <h3 className="text-lg font-bold text-white">
                 Daily Focus Limit Reached
               </h3>
               <p className="text-xs text-zinc-300 mt-2 leading-relaxed">
@@ -1819,7 +1806,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
       {/* Select Your Primary Study Tab Modal */}
       {showPrimaryTabModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-          <div className="relative w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+          <div className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-zinc-950/95 p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-black font-extrabold shrink-0 shadow-md">

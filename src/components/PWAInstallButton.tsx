@@ -54,13 +54,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       {variant === 'header' && (
         <button
           onClick={handleClick}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-700 bg-zinc-900 text-white hover:bg-white hover:text-black hover:border-white transition-all shadow-sm group ${className}`}
+          className={`h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 group ${className}`}
           title="Install Focura as App"
           aria-label="Install Focura Application"
         >
           <Download className="h-3.5 w-3.5 group-hover:translate-y-0.5 transition-transform" />
-          <span className="hidden sm:inline font-semibold">Install App</span>
-          <span className="sm:hidden font-semibold">Install</span>
+          <span className="hidden sm:inline font-medium">Install App</span>
+          <span className="sm:hidden font-medium">Install</span>
         </button>
       )}
 
