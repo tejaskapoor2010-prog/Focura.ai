@@ -40,7 +40,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ user, onOpenPr
   const restList = leaderboardData.slice(3);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-8 animate-fadeIn">
+    <div className="w-full max-w-[1600px] mx-auto px-5 md:px-8 lg:px-10 py-6 space-y-8 animate-fadeIn">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-zinc-900 pb-5">
         <div>

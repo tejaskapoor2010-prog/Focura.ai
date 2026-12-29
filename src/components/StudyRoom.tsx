@@ -895,7 +895,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
   const dailyLimitInfo = checkDailyFocusLimit(user, sessionDurationSeconds);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 space-y-4">
+    <div className="w-full max-w-[1600px] mx-auto px-5 md:px-8 lg:px-10 py-4 space-y-4">
       {/* Daily Focus Quota Strip (Understated 1-line) */}
       <div className={`px-4 py-2 rounded-xl border flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 transition-colors ${
         dailyLimitInfo.plan === 'ultra_premium'
@@ -1041,7 +1041,7 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
       </div>
 
       {/* Side-by-Side: Study Target Mode & Primary Study Tab */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full items-stretch">
         {/* Study Target Mode Card */}
         <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] flex flex-col h-full">
           <div className="flex items-start gap-3">
@@ -1258,21 +1258,25 @@ export const StudyRoom: React.FC<StudyRoomProps> = ({ user, onSessionComplete, o
         <>
           {/* Pre-Study Preparation: Settings & Checklist before session starts */}
           {!isSessionActive && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-              <StudySessionSettings
-                userId={user.id}
-                onSettingsChange={handleSettingsChange}
-                primaryStudyTab={primaryStudyTab}
-                onPrimaryStudyTabChange={handleSelectPrimaryTab}
-                disabled={isSessionActive}
-              />
-              <StudyChecklist
-                userId={user.id}
-                onReadyClick={() => {
-                  window.scrollTo({ top: 380, behavior: 'smooth' });
-                }}
-                disabled={isSessionActive}
-              />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full items-stretch">
+              <div className="lg:col-span-7 flex flex-col">
+                <StudySessionSettings
+                  userId={user.id}
+                  onSettingsChange={handleSettingsChange}
+                  primaryStudyTab={primaryStudyTab}
+                  onPrimaryStudyTabChange={handleSelectPrimaryTab}
+                  disabled={isSessionActive}
+                />
+              </div>
+              <div className="lg:col-span-5 flex flex-col">
+                <StudyChecklist
+                  userId={user.id}
+                  onReadyClick={() => {
+                    window.scrollTo({ top: 380, behavior: 'smooth' });
+                  }}
+                  disabled={isSessionActive}
+                />
+              </div>
             </div>
           )}
 

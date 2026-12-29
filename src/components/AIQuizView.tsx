@@ -231,7 +231,7 @@ export const AIQuizView: React.FC<AIQuizViewProps> = ({ user }) => {
   const scoreStats = calculateScore();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto px-5 md:px-8 lg:px-10 py-6 space-y-6">
       {/* Header Banner */}
       <div className="border border-zinc-800 bg-zinc-950 p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

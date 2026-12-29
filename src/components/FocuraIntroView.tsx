@@ -283,7 +283,7 @@ export const FocuraIntroView: React.FC<FocuraIntroViewProps> = ({
       )}
 
       {/* Main Content Container */}
-      <div className="relative z-10 mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-20">
+      <div className="relative z-10 w-full max-w-[1600px] mx-auto px-5 md:px-8 lg:px-10 py-8 space-y-20">
         
         {/* Top Floating Control Pill */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">

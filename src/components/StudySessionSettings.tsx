@@ -179,12 +179,12 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
         </span>
       </div>
 
-      {/* Recommended Timings (Crisp 2-line cards, zero truncation) */}
+      {/* Recommended Timings (Single row on desktop xl+) */}
       <div className="space-y-2">
         <div className="text-[11px] font-medium text-zinc-400">
           Recommended timings
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 w-full">
           {PRESETS.map((preset) => {
             const isSelected = !isCustom && settings.studyMinutes === preset.study && settings.breakMinutes === preset.breakMins;
             return (
@@ -193,7 +193,7 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleSelectPreset(preset.study, preset.breakMins)}
-                className={`px-3.5 py-2.5 rounded-lg border text-left transition-all duration-150 ${
+                className={`w-full px-3.5 py-2.5 rounded-lg border text-left transition-all duration-150 ${
                   isSelected
                     ? 'border-white/70 bg-white/[0.08] text-white'
                     : 'border-white/10 bg-white/[0.02] text-zinc-300 hover:border-white/25 hover:bg-white/[0.04]'
@@ -205,7 +205,7 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
                   </span>
                   {isSelected && <Check className="h-3.5 w-3.5 text-white shrink-0" />}
                 </div>
-                <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug whitespace-nowrap">
+                <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
                   {preset.desc}
                 </div>
               </button>
@@ -278,8 +278,8 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
       </div>
 
       {/* Compact Synced Primary Study Tab Selector */}
-      <div className="pt-3 border-t border-white/10 space-y-2">
-        <div className="flex items-center justify-between gap-3">
+      <div className="pt-3 border-t border-white/10 space-y-2 w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 w-full">
           <div className="flex items-center gap-2 min-w-0">
             <Compass className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
             <label htmlFor="settings-primary-tab" className="text-xs font-medium text-zinc-200 whitespace-nowrap">
@@ -292,7 +292,7 @@ export const StudySessionSettings: React.FC<StudySessionSettingsProps> = ({
             value={activeTabPresetId}
             disabled={disabled}
             onChange={(e) => handleSelectPrimaryTab(e.target.value)}
-            className="h-8 max-w-[210px] rounded-lg border border-white/10 bg-black/50 px-2.5 text-xs text-zinc-200 focus:border-white/50 focus:outline-none disabled:opacity-50"
+            className="h-8 w-full sm:w-64 rounded-lg border border-white/10 bg-black/50 px-3 text-xs text-zinc-200 focus:border-white/50 focus:outline-none disabled:opacity-50"
           >
             {PRESET_STUDY_TABS.map((tab) => (
               <option key={tab.id} value={tab.id}>

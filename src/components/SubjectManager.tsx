@@ -61,7 +61,7 @@ export const SubjectManager: React.FC<SubjectManagerProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto px-5 md:px-8 lg:px-10 py-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border border-zinc-800 bg-zinc-950">
         <div>

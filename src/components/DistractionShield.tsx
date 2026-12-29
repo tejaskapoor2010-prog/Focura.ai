@@ -104,7 +104,7 @@ export const DistractionShield: React.FC<DistractionShieldProps> = ({
     : 0.80 - ((animationProgress - 0.5) / 0.5) * 0.45;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+    <div className="w-full max-w-[1600px] mx-auto px-5 md:px-8 lg:px-10 py-6 space-y-8">
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-2xl border border-zinc-800 bg-zinc-950">
         <div>

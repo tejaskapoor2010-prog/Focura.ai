@@ -214,7 +214,7 @@ export const Header: React.FC<HeaderProps> = ({
     <>
       {/* Sleek, Clean Top Header Bar */}
       <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-black/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 gap-3">
+        <div className="flex h-14 w-full max-w-[1600px] mx-auto items-center justify-between px-5 md:px-8 lg:px-10 gap-3">
           
           {/* Left Section: Features Drawer Button, Logo & Breadcrumb */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">

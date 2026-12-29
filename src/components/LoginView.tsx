@@ -260,7 +260,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
   return (
     <div className="relative min-h-screen bg-transparent text-white flex flex-col justify-between overflow-hidden">
       {/* Sleek Monochrome Top Navigation */}
-      <header className="relative z-10 mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-zinc-900">
+      <header className="relative z-10 flex h-16 w-full max-w-[1600px] mx-auto items-center justify-between px-5 md:px-8 lg:px-10 border-b border-zinc-900">
         <div className="flex items-center">
           <FocuraLogo className="h-10 w-10 sm:h-11 sm:w-11" />
         </div>
@@ -777,7 +777,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
       )}
 
       {/* Footer */}
-      <footer className="relative z-10 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 border-t border-zinc-900 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500">
+      <footer className="relative z-10 w-full max-w-[1600px] mx-auto px-5 md:px-8 lg:px-10 py-6 border-t border-zinc-900 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500">
         <div>
           <span>© 2026 Focura · AI-Powered Smart Study Platform</span>
           <span className="mx-2">·</span>

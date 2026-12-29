@@ -220,8 +220,8 @@ export default function App() {
       />
 
       {/* Footer in Black & White */}
-      <footer className="border-t border-zinc-900 bg-black py-5 px-4 sm:px-6 lg:px-8 text-xs text-zinc-500">
-        <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+      <footer className="border-t border-zinc-900 bg-black py-5 text-xs text-zinc-500">
+        <div className="w-full max-w-[1600px] mx-auto px-5 md:px-8 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <div className="flex items-center gap-2.5">
             <FocuraLogo className="h-6 w-6" />
             <span className="font-extrabold text-white">FOCURA</span>
